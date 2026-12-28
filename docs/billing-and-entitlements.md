@@ -1,5 +1,111 @@
 # Billing and access
 
+## Current position, 28 December 2026
+
+The six batches below are historical implementation notes. Their source-only
+deployment statements and memory-only recovery descriptions describe those
+checkpoints. The [verified QA inventory and migration ledger](supabase-environment-promotion.md)
+and the Batch 7 rules here take precedence.
+
+**Verified on QA at 0bfe609.** All five ownership migrations and ten affected
+functions were deployed on 4 October. No successful ownership verification or
+new provider execution was recorded at audit. The CLI link still targeted
+production. Hold future database deployment until the QA history is reconciled.
+
+**Local Batch 7 only.** No backend, store, EAS service, signing, native identity,
+price, allowance or expenditure settings were changed. No build was made.
+The intended standard price is NZ$79.99 once. Show the store's localised
+`priceString` unchanged. Free keeps one property and Owned five. Both keep
+unlimited manual inventory and rooms. Owned includes Claim Packs and metered
+AI and pricing assistance. The current QA monthly figures remain provisional.
+Any different initial household and recurring maintenance allowances require
+separate commercial approval.
+
+### Purchase eligibility and recovery
+
+- Use the [build checks](mobile-build-readiness.md) before testing. Missing
+  purchase configuration blocks sales. It does not prevent access to Free
+  inventory or a canonical ownership read on a valid backend. Restoration
+  requires the appropriate platform SDK key and environment, independently of
+  the sales offering.
+- Preview requires an explicit offering. Production may use the current
+  offering only when no ID was supplied. A missing explicit ID never falls
+  back. The selected product and package must each match uniquely, in the same
+  Lifetime package, with a non-subscription category, null subscription period,
+  positive price, localised string and consistent offering attribution.
+  Verify durability on both platforms, especially Android, where product type
+  alone cannot prove non-consumption.
+- Unverified ownership is a recovery state. The purchase path requires current
+  canonical Free eligibility, including any verified revocation, with no override
+  or pending purchase. It reconciles again before opening the store and checks
+  the account and selected package in the SDK queue. Repeated taps cannot open
+  concurrent checkouts. A confirmation retry only reconciles.
+- A backend- and account-scoped AsyncStorage marker is written before checkout.
+  It contains only a flag. It cannot unlock anything. A restart, lost response
+  or unknown receipt leaves Buy suppressed even when the server still returns
+  Free. Retry verification or use Restore Purchases. A completed store call
+  requires verified ownership to remove the marker. Cancellation or a definite
+  pre-payment failure releases it. A storage error blocks a new sale. Support
+  review may be needed after an interrupted checkout that never charged.
+  Never instruct customers to repurchase solely because confirmation is delayed.
+- The marker cannot survive all reinstalls, device changes or local data loss.
+  The store receipt, RevenueCat and server reconciliation remain authoritative.
+  Preserve verified legacy entitlements, transfer safeguards, support overrides
+  and recovery for existing customers. A client purchase-completed event can
+  precede verification. Measure confirmed ownership separately.
+
+### Configuration still outstanding
+
+The QA secret-name audit found four required entries missing. Supply
+`REVENUECAT_EXPECTED_ENVIRONMENT` as sandbox, the actual
+`REVENUECAT_PROJECT_ID`, `REVENUECAT_ALLOWED_APP_IDS` and
+`REVENUECAT_OWNED_PRODUCT_IDS` through a separately approved operation. Both
+billing endpoints depend on them. The server key, webhook authorisation and
+four legacy lists were present by name only. Verify their values and scope
+privately. Preserve the legacy mappings.
+
+Play Console showed the free app, legacy subscriptions and only the old Claim
+Pack in the one-time catalogue. Create a distinct durable ownership product
+in a later approved step. Real-time
+notifications were disabled. Verify one-time product, refund and void delivery.
+App Store Connect, RevenueCat and cloud EAS configuration remain unverified.
+Check Apple's non-consumable product and server notifications. Associate both
+products with `coverly_owned` and the Lifetime package. Confirm the QA SDK
+keys, sandbox offering, restore/transfer policy and authenticated, environment-
+restricted webhook destination. Do not repurpose the old Claim Pack product or
+change the live offering during QA.
+
+### Local validation and remaining acceptance
+
+Batch 7 passed 656 mobile and 157 backend and in-memory database tests, up
+from 783 to 813 total. Mobile TypeScript, cached Deno checks on the ten
+functions and Git whitespace checks passed. Build validation used the actual
+hook script with isolated fixtures. No new dependencies or migration are needed.
+
+For a later manual preview, use Expo Go or a development client with the
+[development settings](mobile-build-readiness.md) and a dedicated QA account.
+Check login, manual inventory, Account and the upgrade screen. Without the
+native SDK the app should retain Free tools and offer recovery when the store
+is unavailable. Expo Go cannot validate real purchases.
+
+After separate authorisation, use fresh ordinary QA users on real iOS sandbox
+and Play licence-test builds. Complete these checks.
+
+1. Reject crossed backend and SDK settings. Confirm bundled endpoints, store
+   accounts, product IDs, local prices and sandbox routing before purchase.
+2. Test cancellation, double tap, successful purchase, delayed webhook,
+   interrupted checkout, restart, missing network, retry and explicit restore.
+   Confirm one charge and no paid access from the local marker alone.
+3. Exercise reinstall, second device, A to B to A changes during verification,
+   logout, alias/transfer policy, legacy Plus/Family, Stripe access and overrides.
+4. Verify refunds and revocations remove access without deleting data. Check
+   property limits, deletion, exhausted allowances and Claim Pack generation.
+5. Verify real database concurrency, RLS, provider denial, private storage,
+   analytics, accessibility and released-client compatibility. Record redacted
+   evidence for each platform before production approval.
+
+## Historical implementation notes
+
 Batch 4 adds remaining provider controls and authoritative claim export enforcement.
 See [provider and claim controls](provider-and-claim-controls.md) for the complete
 source-only Batches 1–4 rollout and current provider inventory.

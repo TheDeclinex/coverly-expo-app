@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { anonKey, supabase, supabaseUrl } from "@/lib/supabase";
 import { createAccessClient } from "./access-client";
 
 const verificationFetch: typeof fetch = async (input, init) => {
@@ -16,8 +16,8 @@ const verificationFetch: typeof fetch = async (input, init) => {
 // SDK work. It neither persists nor refreshes a second auth session.
 function client(token: string) {
   return createClient(
-    process.env.EXPO_PUBLIC_SUPABASE_URL!,
-    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    anonKey,
     {
       global: {
         headers: { Authorization: `Bearer ${token}` },

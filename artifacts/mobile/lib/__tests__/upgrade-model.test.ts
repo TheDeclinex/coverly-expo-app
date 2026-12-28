@@ -10,7 +10,7 @@ import { OWNERSHIP_ACTIONS, sanitizeEventProperties } from "../analytics-core.ts
 // Fictional test fixtures, not live mappings or commercial prices.
 const mapping = { productId: "fixture.owned", packageId: "fixture-ownership" };
 const pkg: OwnershipPackage = { identifier: mapping.packageId, packageType: "LIFETIME", product: { identifier: mapping.productId, price: 42.35, priceString: "42,35 €", subscriptionPeriod: null, productCategory: "NON_SUBSCRIPTION" } };
-const access = (kind: string) => ({ ownsCoverly: kind === "owner", accessClass: kind, effectivePlan: kind === "owner" ? "coverly_owned" : kind === "free" ? "free" : "coverly_plus" }) as AccessCapabilities;
+const access = (kind: string) => ({ ownershipStatus: kind === "owner" ? "owned" : "none", ownershipVerification: kind === "owner" ? "verified" : "not_owned", overrideType: "none", ownsCoverly: kind === "owner", accessClass: kind, effectivePlan: kind === "owner" ? "coverly_owned" : kind === "free" ? "free" : "coverly_plus" }) as AccessCapabilities;
 const base = { access: access("free"), verification: "verified" as const, pending: false, busy: false, productAvailable: true };
 test("exact one-time package passes localized price through", () => {
   assert.equal(selectOwnershipPackage([pkg], mapping), pkg);
@@ -80,4 +80,30 @@ test("scan and search owner exhaustion dismisses before any purchase navigation"
     assert.match(modal, /if \(limitModal\?\.primaryAction === "dismiss"\) return;\s*router\.push/);
     assert.match(source, /normalizeLimitError\(\{\s*feature: "(?:ai_scan|replacement_pricing)", ownsCoverly, resetAt: ownerResetAt/);
   }
+});
+
+test("partial package matches cannot hide an ambiguous mapping", () => {
+  const wrongProduct = { ...pkg, product: { ...pkg.product, identifier: "other" } };
+  const wrongPackage = { ...pkg, identifier: "other" };
+  for (const other of [wrongProduct, wrongPackage]) {
+    assert.equal(selectOwnershipPackage([pkg, other], mapping), null);
+  }
+  for (const productCategory of [undefined, null, "UNKNOWN"]) {
+    assert.equal(selectOwnershipPackage([{ ...pkg, product: { ...pkg.product, productCategory } }], mapping), null);
+  }
+  for (const productId of [" ", "one,two", "coverly_claim_pack", "coverly_family_monthly", "coverly_plus_annual"]) {
+    assert.equal(selectOwnershipPackage([{ ...pkg, product: { ...pkg.product, identifier: productId } }],
+      { ...mapping, productId }), null);
+  }
+});
+
+test("no Buy for incomplete or contradicting server state, or while refreshing", () => {
+  for (const verification of ["unverified", "loading", "reconciling", "pending", "auth_required"] as const) {
+    assert.notEqual(ownershipScreenState({ ...base, verification }), "available");
+  }
+  for (const access of [
+    { ...base.access, ownershipStatus: "owned", ownershipVerification: "unverified" },
+    { ...base.access, overrideType: "support" },
+    { ...base.access, ownershipVerification: undefined },
+  ]) assert.equal(ownershipScreenState({ ...base, access: access as AccessCapabilities }), "verification_unavailable");
 });

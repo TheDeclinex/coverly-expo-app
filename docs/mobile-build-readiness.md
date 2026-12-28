@@ -1,6 +1,8 @@
 # Coverly Mobile Build Readiness
 
-Last updated: 2026-06-30
+Ownership checks updated 28 December 2026. Batch 7 is local source only.
+The build and submission examples below are for a separately approved release.
+Do not use a production profile to test ownership in QA.
 
 This checklist is for preparing Coverly Expo builds for Android internal testing and iOS TestFlight. It assumes app functionality, Supabase schema, Edge Functions, billing, claim-pack logic, and final branding are handled separately.
 
@@ -15,6 +17,38 @@ This checklist is for preparing Coverly Expo builds for Android internal testing
 - EAS project ID: `e5e80314-7ccd-4981-97c4-5be844c2967a`
 - Current placeholder icon path: `assets/images/icon.png`
 - Current placeholder splash path: `assets/images/icon.png`
+
+## Batch 7 environment checks and native identity
+
+The mobile package runs `scripts/verify-release-env.mjs --eas` in
+`eas-build-pre-install`. The script is dependency-free and checks
+`EAS_BUILD_PROFILE` independently of the supplied application settings. See the [EAS build hooks](https://docs.expo.dev/build-reference/npm-hooks/).
+The existing preview and production profiles are supported. Unknown or missing EAS
+profiles fail. The local verifier uses the process environment, so supply the
+intended variables before invoking it. It does not fetch cloud settings.
+
+Both runtime and hook enforce the exact HTTPS origin
+`https://<ref>.supabase.co` (optional trailing slash) and a separately supplied
+matching ref pinned to the environment. Credentials in URLs, other hosts, ports,
+paths, queries and fragments are rejected. Preview and the QA alias use
+`vcddtypptyktdcfnkkia`. Production uses `jqijavrugjidqzbbgpag`. Development builds
+default to development only when the environment is absent. Development allows
+hosted QA or a loopback origin (localhost, 127.0.0.1, [::1] or Android emulator
+10.0.2.2, optional port) with no hosted ref. Production is denied in development.
+Use a public publishable key or a matching legacy anon JWT. Opaque key format
+checks cannot establish project membership. Verify the real key pairing separately.
+
+The native identifiers above, scheme, public links, signing and EAS project
+are still shared. A preview install can replace or conflict with the public app,
+route links to the wrong install or share store customer associations. The safest
+approach is a separately approved QA variant with distinct app IDs, scheme, link
+routing, signing, EAS project and update channel, QA store registrations and
+separate RevenueCat apps/project. Confirm whether dedicated store test records
+can be supported. For any later same-ID acceptance test use dedicated devices,
+fresh QA identities, isolated offering and verified sandbox receipts and webhook
+routing. Stop if production data, updates or real charges are possible.
+The existing preview APK is not a Play testing-track AAB. Remote EAS variables,
+built artefacts, signing and real hook execution remain unverified.
 
 ## Pre-build checks
 
@@ -44,31 +78,25 @@ environment before standalone Android/iOS builds:
 - `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`
 - `EXPO_PUBLIC_REVENUECAT_PLUS_ENTITLEMENT_ID` (`Coverly Plus`)
 - `EXPO_PUBLIC_REVENUECAT_FAMILY_ENTITLEMENT_ID` (`Coverly Family`)
-- `EXPO_PUBLIC_REVENUECAT_OFFERING_ID`
+- `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` (explicit in preview)
+- `EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID`
+- `EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID`
+- `EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID` (exact Lifetime package ID)
 - `EXPO_PUBLIC_REVENUECAT_ENV` (`sandbox` for preview, `production` for production)
-- `EXPO_PUBLIC_BILLING_GATES_ENABLED`
+- `EXPO_PUBLIC_BILLING_GATES_ENABLED` (true in release profiles)
 
 Do not commit real values to the repo. Keep local values in `.env.local` and cloud build values in EAS.
 
 Expo public variables are bundled into the app binary and are not private secrets. They are fine for Supabase anon keys, public legal links, RevenueCat public SDK keys, and feature flags; never put service-role keys or server-side API secrets in an `EXPO_PUBLIC_` variable.
 
-Run the value-safe repository check before a build. It reports hosts, public
-environment labels, and presence booleans, but never prints keys:
-
-```powershell
-pnpm --filter @workspace/mobile run verify:env
-```
-
-Value-free EAS verification examples:
-
-```powershell
-eas env:list --environment production
-eas env:list --environment preview
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "<public Supabase URL>"
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<public Supabase anon key>"
-```
-
-When checking EAS output, verify names and environments only. Do not paste real values into tickets, docs, commits, or screenshots.
+Use `pnpm --filter @workspace/mobile run verify:env` to check the loaded
+environment. Errors report the failed rule without printing configuration values.
+The release hook requires both public platform SDK keys and both ownership product
+IDs. Check the [Apple product ID rules](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information/)
+and [Google Play product ID rules](https://support.google.com/googleplay/android-developer/answer/1153481?hl=en)
+before setting either value. Verify that each ID identifies the intended durable
+product in its own store. An already running app with missing store configuration retains Free tools
+when the backend is valid. Verify existing purchases independently of the offering.
 
 ## Local validation commands
 
@@ -108,8 +136,8 @@ Before sharing with testers:
 - Sign in with a real tester account.
 - Create a property, room, and item.
 - Take or select a photo.
-- Run an AI scan if the production Edge Functions are ready.
-- Verify replacement pricing if the production function and quota path are ready.
+- Run an AI scan only against verified QA functions with an approved test budget.
+- Verify replacement pricing against the QA function and usage policy.
 - Verify account, feedback, privacy, and terms links.
 
 ## Production Android build
@@ -140,7 +168,7 @@ Before building for TestFlight:
 - Confirm signing credentials are available or let EAS manage them.
 - Confirm camera, photo, and microphone permission copy is final enough for review.
 - Confirm privacy and terms URLs are live.
-- Confirm RevenueCat iOS products and entitlement are configured if billing gates are enabled.
+- Confirm the iOS ownership product, Lifetime package, entitlement and legacy restore mappings.
 - Confirm `EXPO_PUBLIC_REVENUECAT_ENV=production`; a sandbox marker is rejected.
 
 Submit only when explicitly ready:
@@ -182,5 +210,5 @@ After those files arrive, update `app.json`:
 - Confirm app screenshots and store listing copy are consistent with the current product.
 - Confirm privacy policy covers account data, photos, AI processing, billing, analytics if added, and claim evidence.
 - Confirm support/contact path is visible in the app.
-- Confirm billing gates are intentionally on or off for the release being tested.
+- Confirm billing gates are enabled for both preview and production.
 - Confirm dev/test accounts and sample records are not shipped as production defaults.

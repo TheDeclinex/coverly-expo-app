@@ -17,6 +17,7 @@ export const fixturePackage = {
     price: 42.35,
     priceString: "42,35 €",
     subscriptionPeriod: null,
+    productCategory: "NON_SUBSCRIPTION",
   },
 };
 // Exercise actual screen JSX and handlers with all native, store and network
@@ -31,6 +32,9 @@ export function upgradeHarness(kind = "free", productAvailable = true) {
   };
   let hold: Promise<RecoveryResult> | null = null;
   const capabilities = {
+    ownershipStatus: kind === "owner" ? "owned" : "none",
+    ownershipVerification: kind === "owner" ? "verified" : "not_owned",
+    overrideType: "none",
     ownsCoverly: kind === "owner",
     accessClass: kind,
     effectivePlan:

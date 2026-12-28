@@ -77,8 +77,10 @@ export function parseAccessCapabilities(value: unknown): AccessCapabilities {
     typeof a.can_create_property !== "boolean" ||
     !integer(a.property_count) ||
     !(a.property_limit === null || integer(a.property_limit)) ||
-    (a.owns_coverly && a.ownership_verification !== "verified") ||
-    (a.owns_coverly && a.ownership_status !== "owned") ||
+    a.owns_coverly !== (a.ownership_verification === "verified") ||
+    (a.ownership_status === "owned"
+      ? !["verified", "unverified"].includes(a.ownership_verification as string)
+      : a.ownership_verification !== (a.ownership_status === "revoked" ? "revoked" : "not_owned")) ||
     (a.effective_plan === "free" && a.can_export_claim_pack) ||
     (a.access_class === "owner" &&
       (!a.owns_coverly || a.effective_plan !== "coverly_owned")) ||

@@ -1,3 +1,5 @@
+import { purchaseEligible } from "./entitlement-controller.ts";
+import { validPackageId, validProductId } from "./environment-policy.mjs";
 import type { OwnershipAction } from "./analytics-core.ts";
 import type { AccessCapabilities } from "./access-capabilities.ts";
 import type {
@@ -19,26 +21,31 @@ export type OwnershipPackage = {
     priceString: string;
     subscriptionPeriod?: string | null;
     productCategory?: string | null;
+    productType?: string | null;
   };
 };
 export function selectOwnershipPackage<T extends OwnershipPackage>(
   packages: readonly T[],
   mapping: OwnershipMapping,
 ): T | null {
-  if (!mapping.productId?.trim() || !mapping.packageId?.trim()) return null;
+  if (!Array.isArray(packages) || !validProductId(mapping.productId) ||
+      !validPackageId(mapping.packageId)) return null;
   const matches = packages.filter(
     (pkg) =>
-      pkg?.identifier === mapping.packageId &&
+      pkg?.identifier === mapping.packageId ||
       pkg?.product?.identifier === mapping.productId,
   );
   if (matches.length !== 1) return null;
   const pkg = matches[0];
   // Explicit identity AND store shape. Never infer ownership from marketing text.
   if (
+    pkg.identifier !== mapping.packageId ||
+    pkg.product?.identifier !== mapping.productId ||
     pkg.packageType !== "LIFETIME" ||
     pkg.product.subscriptionPeriod !== null ||
-    (pkg.product.productCategory != null &&
-      pkg.product.productCategory !== "NON_SUBSCRIPTION") ||
+    pkg.product.productCategory !== "NON_SUBSCRIPTION" ||
+    (pkg.product.productType != null &&
+      !["NON_CONSUMABLE", "UNKNOWN", "CONSUMABLE"].includes(pkg.product.productType)) ||
     typeof pkg.product.price !== "number" ||
     !Number.isFinite(pkg.product.price) ||
     pkg.product.price <= 0 ||
@@ -78,16 +85,8 @@ export function ownershipScreenState(input: {
   )
     return "included";
   if (input.busy) return "busy";
-  if (!input.access)
-    return input.verification === "loading" ||
-      input.verification === "reconciling"
-      ? "checking"
-      : "verification_unavailable";
-  if (
-    input.verification === "unavailable" ||
-    input.verification === "auth_required"
-  )
-    return "verification_unavailable";
+  if (input.verification === "loading" || input.verification === "reconciling") return "checking";
+  if (!purchaseEligible(input.access, input.verification)) return "verification_unavailable";
   return input.productAvailable ? "available" : "unavailable";
 }
 export const OWNERSHIP_BENEFITS = [

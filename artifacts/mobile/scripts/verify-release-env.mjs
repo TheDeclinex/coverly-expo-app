@@ -1,57 +1,57 @@
-const appEnvironment = process.env.EXPO_PUBLIC_APP_ENV?.trim().toLowerCase();
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? "";
-const expectedProjectRef = process.env.EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF?.trim().toLowerCase() ?? "";
-const revenueCatEnvironment = process.env.EXPO_PUBLIC_REVENUECAT_ENV?.trim().toLowerCase() ?? "";
+import {
+  resolveAppEnvironment,
+  revenueCatEnvironmentIssue,
+  validateBackendRuntimeConfig,
+  publicStoreKey,
+  validProductId,
+  validPackageId,
+  validOfferingId,
+} from "../lib/environment-policy.mjs";
+
+const env = process.env;
 const issues = [];
-
-if (!["development", "preview", "production"].includes(appEnvironment)) {
-  issues.push("EXPO_PUBLIC_APP_ENV must be development, preview, or production.");
-}
-if (!supabaseUrl) issues.push("EXPO_PUBLIC_SUPABASE_URL is missing.");
-if (!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim()) issues.push("EXPO_PUBLIC_SUPABASE_ANON_KEY is missing.");
-
-let supabaseHost = null;
-let actualProjectRef = null;
+const profile = env.EAS_BUILD_PROFILE;
+const eas = process.argv.includes("--eas") || profile !== undefined || env.EAS_BUILD === "true";
+let environment;
 try {
-  const parsed = new URL(supabaseUrl);
-  supabaseHost = parsed.host;
-  actualProjectRef = parsed.host.endsWith(".supabase.co") ? parsed.host.split(".")[0] : null;
-  if (appEnvironment === "production" && parsed.protocol !== "https:") {
-    issues.push("Production Supabase URL must use HTTPS.");
-  }
+  environment = resolveAppEnvironment(env.EXPO_PUBLIC_APP_ENV, !eas && env.EXPO_PUBLIC_APP_ENV === "development");
 } catch {
-  if (supabaseUrl) issues.push("EXPO_PUBLIC_SUPABASE_URL is invalid.");
+  issues.push("EXPO_PUBLIC_APP_ENV is missing or invalid.");
 }
-
-if (appEnvironment === "preview" || appEnvironment === "production") {
-  if (!expectedProjectRef) issues.push("EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF is required.");
-  if (expectedProjectRef && actualProjectRef !== expectedProjectRef) issues.push("Supabase project reference mismatch.");
-  if (process.env.EXPO_PUBLIC_BILLING_GATES_ENABLED !== "true") issues.push("Release billing gates must be enabled.");
-  if (!process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim()) issues.push("RevenueCat iOS public SDK key is missing.");
-  if (!process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim()) issues.push("RevenueCat Android public SDK key is missing.");
+if (eas && (!["preview", "production"].includes(profile) || profile !== environment)) {
+  issues.push("The EAS build profile must match the release environment.");
 }
-if (appEnvironment === "preview" && revenueCatEnvironment !== "sandbox") {
-  issues.push("Preview must use EXPO_PUBLIC_REVENUECAT_ENV=sandbox.");
+if (environment) {
+  issues.push(...validateBackendRuntimeConfig({
+    appEnvironment: environment,
+    supabaseUrl: env.EXPO_PUBLIC_SUPABASE_URL ?? "",
+    supabaseAnonKey: env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "",
+    expectedSupabaseProjectRef: env.EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF || null,
+  }));
+  if (environment !== "development") {
+    const error = revenueCatEnvironmentIssue(environment, env.EXPO_PUBLIC_REVENUECAT_ENV);
+    if (error) issues.push(error);
+    if (env.EXPO_PUBLIC_BILLING_GATES_ENABLED !== "true") issues.push("Release billing gates must be enabled.");
+    for (const platform of ["ios", "android"]) {
+      const prefix = platform.toUpperCase();
+      if (!publicStoreKey(platform, env[`EXPO_PUBLIC_REVENUECAT_${prefix}_API_KEY`])) {
+        issues.push(`Invalid or missing public ${platform} SDK key.`);
+      }
+      if (!validProductId(env[`EXPO_PUBLIC_REVENUECAT_OWNED_${prefix}_PRODUCT_ID`], platform)) {
+        issues.push(`Invalid or missing ${platform} ownership product ID.`);
+      }
+    }
+    if (!validPackageId(env.EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID)) {
+      issues.push("Invalid or missing ownership package ID.");
+    }
+    if (!validOfferingId(environment, env.EXPO_PUBLIC_REVENUECAT_OFFERING_ID)) {
+      issues.push("Invalid or missing RevenueCat offering ID.");
+    }
+  }
 }
-if (appEnvironment === "production" && revenueCatEnvironment !== "production") {
-  issues.push("Production must use EXPO_PUBLIC_REVENUECAT_ENV=production.");
-}
-
-console.info("[release-env]", {
-  appEnvironment: appEnvironment ?? null,
-  supabaseHost,
-  actualProjectRef,
-  expectedProjectRef: expectedProjectRef || null,
-  revenueCatEnvironment: revenueCatEnvironment || null,
-  billingGatesEnabled: process.env.EXPO_PUBLIC_BILLING_GATES_ENABLED === "true",
-  hasSupabaseAnonKey: Boolean(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim()),
-  hasRevenueCatIosKey: Boolean(process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim()),
-  hasRevenueCatAndroidKey: Boolean(process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim()),
-});
-
 if (issues.length) {
   for (const issue of issues) console.error(`[release-env] ${issue}`);
   process.exitCode = 1;
 } else {
-  console.info("[release-env] configuration is internally consistent");
+  console.info("[release-env] Configuration checks passed.");
 }

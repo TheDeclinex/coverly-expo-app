@@ -136,3 +136,31 @@ test("owned render uses canonical state even if SDK offering disappears", () => 
   assert.match(h.text(), /Coverly unlocked/);
   assert.equal(h.button("Unlock Coverly"), undefined);
 });
+
+test("incomplete ownership offers verification and restoration even with a loaded product", async () => {
+  const h = upgradeHarness();
+  h.entitlements.capabilities.ownershipStatus = "owned";
+  h.entitlements.capabilities.ownershipVerification = "unverified";
+  for (const verification of ["unverified", "verified"]) {
+    h.entitlements.ownershipVerificationState = verification;
+    h.render();
+    assert.equal(h.button("Unlock Coverly"), undefined);
+    assert.ok(h.button("Restore Purchases"));
+    assert.ok(h.button("Retry confirmation"));
+  }
+  h.button("Retry confirmation").props.onPress();
+  await h.flush();
+  assert.equal(h.calls.confirm, 1);
+  assert.equal(h.calls.purchase, 0);
+});
+
+test("an interrupted checkout is not described as paid and cannot offer Buy", () => {
+  const h = upgradeHarness();
+  h.entitlements.pendingOperation = "purchase";
+  h.entitlements.interruptedPurchase = true;
+  h.render();
+  assert.equal(h.button("Unlock Coverly"), undefined);
+  assert.doesNotMatch(h.text(), /Purchase complete/);
+  assert.match(h.text(), /unfinished purchase check/);
+  assert.ok(h.button("Restore Purchases"));
+});

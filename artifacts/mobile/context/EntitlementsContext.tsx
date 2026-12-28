@@ -1,5 +1,6 @@
-import { selectOwnershipPackage } from "@/lib/upgrade-model";
-import { ownershipPackageMapping } from "@/lib/billing";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { purchaseRecovery } from "@/lib/purchase-recovery";
+import { supabaseUrl } from "@/lib/supabase";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import React, {
@@ -7,6 +8,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,6 +81,7 @@ type EntitlementsValue = {
   refreshEntitlements: () => Promise<void>;
   refreshOffering: () => Promise<void>;
   pendingOperation: "purchase" | "restore" | null;
+  interruptedPurchase: boolean;
   retryReconciliation: () => Promise<RecoveryResult>;
   purchasePackage: (pkg: PurchasesPackage) => Promise<RecoveryResult>;
   restorePurchases: () => Promise<RecoveryResult>;
@@ -101,6 +104,7 @@ export function EntitlementsProvider({
   const controller = useMemo(() => {
     const instance: EntitlementController = new EntitlementController(userId, {
       ...ownershipAccess,
+      recovery: purchaseRecovery(AsyncStorage, supabaseUrl.replace(/\/$/, ""), userId),
       isCurrent: () => active.current === instance,
       changed: () => {
         void queryClient.invalidateQueries({
@@ -112,6 +116,12 @@ export function EntitlementsProvider({
   }, [userId, queryClient]);
   // Fence previous account immediately, before effects or promise continuations.
   active.current = controller;
+  useLayoutEffect(() => {
+    active.current = controller;
+    return () => {
+      if (active.current === controller) active.current = null;
+    };
+  }, [controller]);
   const state = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
@@ -160,7 +170,7 @@ export function EntitlementsProvider({
       }
       if (!current()) return;
       const [offer, info] = await Promise.all([
-        loadOffering(),
+        loadOffering(userId),
         loadCustomerInfo(userId),
       ]);
       if (!current()) return;
@@ -203,7 +213,7 @@ export function EntitlementsProvider({
     if (!userId) return;
     const configured = await configureBilling(userId);
     if (active.current !== controller) return;
-    const result = configured.ok ? await loadOffering() : configured;
+    const result = configured.ok ? await loadOffering(userId) : configured;
     if (active.current !== controller) return;
     setStore((previous) => ({
       owner: controller,
@@ -218,21 +228,7 @@ export function EntitlementsProvider({
       controller.transact(
         "purchase",
         async () => {
-          const snapshot = controller.getSnapshot();
-          if (
-            !selectOwnershipPackage([pkg], ownershipPackageMapping) ||
-            !snapshot.access ||
-            snapshot.access.effectivePlan !== "free" ||
-            snapshot.access.accessClass !== "free" ||
-            snapshot.access.ownsCoverly ||
-            !["verified", "revoked"].includes(snapshot.verification)
-          )
-            return {
-              ok: false as const,
-              error:
-                "A Coverly purchase is not available for this account right now. Refresh access or restore purchases.",
-            };
-          const result = await buyPackage(pkg, userId);
+          const result = await buyPackage(pkg, userId, controller.canPurchase);
           if (result.ok && active.current === controller)
             setStore((previous) => ({
               owner: controller,
@@ -243,7 +239,6 @@ export function EntitlementsProvider({
             }));
           return result;
         },
-        true,
       ),
     [controller, userId],
   );
@@ -332,6 +327,7 @@ export function EntitlementsProvider({
     refreshEntitlements,
     refreshOffering,
     pendingOperation: state.pending,
+    interruptedPurchase: state.interrupted,
     retryReconciliation,
     purchasePackage,
     restorePurchases,

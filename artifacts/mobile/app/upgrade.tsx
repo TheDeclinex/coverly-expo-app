@@ -43,6 +43,7 @@ export default function UpgradeScreen() {
     offering,
     ownershipVerificationState,
     pendingOperation,
+    interruptedPurchase,
     purchaseLoading,
     isRefreshing,
     purchasePackage,
@@ -231,7 +232,7 @@ export default function UpgradeScreen() {
     state === "owned"
       ? "Coverly unlocked"
       : state === "pending"
-        ? pendingOperation === "purchase"
+        ? pendingOperation === "purchase" && !interruptedPurchase
           ? "Purchase complete — confirming your Coverly access"
           : "Confirming your Coverly access"
         : state === "legacy"
@@ -251,7 +252,9 @@ export default function UpgradeScreen() {
         ? "Your previously confirmed ownership is available on this device. Reconnect to refresh your access."
         : "Your one-time purchase is confirmed. Your inventory, evidence and claim-ready PDF exports are ready when you need them."
       : state === "pending"
-        ? "Your store transaction does not need to be repeated. Retry confirmation or use Restore Purchases to recover access."
+        ? interruptedPurchase
+          ? "We found an unfinished purchase check on this device. Retry confirmation or restore purchases. If this continues, contact support before buying again."
+          : "Your store transaction does not need to be repeated. Retry confirmation or use Restore Purchases to recover access."
         : state === "legacy"
           ? "Your existing legacy access is still recognized. There is no need to purchase Coverly again."
           : state === "included"
@@ -259,7 +262,7 @@ export default function UpgradeScreen() {
             : state === "checking" || state === "busy"
               ? "This may take a moment."
               : state === "verification_unavailable"
-                ? "We couldn't verify this account's access. Refresh or restore a previous purchase before starting a new one."
+                ? "We couldn’t verify this account’s access. Retry confirmation or restore a previous purchase before starting a new one."
                 : "We couldn't load the one-time Coverly purchase. Try again later; your inventory and manual tools remain available.";
   const sales = state === "available" || state === "unavailable";
   return (

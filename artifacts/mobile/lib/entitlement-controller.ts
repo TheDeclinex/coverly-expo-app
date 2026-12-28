@@ -1,9 +1,11 @@
 import type { AccessCapabilities } from "./access-capabilities.ts";
+import type { PurchaseRecovery } from "./purchase-recovery.ts";
 import { AccessError } from "./access-client.ts";
 
 export type VerificationState =
   | "loading"
   | "verified"
+  | "unverified"
   | "reconciling"
   | "unavailable"
   | "auth_required"
@@ -31,18 +33,37 @@ export interface EntitlementState {
   refreshing: boolean;
   purchasing: boolean;
   pending: "purchase" | "restore" | null;
+  interrupted: boolean;
   error: string | null;
 }
 type StoreResult =
   | { ok: true }
-  | { ok: false; cancelled?: boolean; error: string };
+  | { ok: false; cancelled?: boolean; uncertain?: boolean; error: string };
 type Dependencies = {
   read: (id: string) => Promise<AccessCapabilities>;
   reconcile: (id: string) => Promise<AccessCapabilities>;
+  recovery: PurchaseRecovery;
   isCurrent: () => boolean;
   changed: (access: AccessCapabilities) => void;
   now?: () => number;
 };
+export function purchaseEligible(
+  access: AccessCapabilities | null,
+  verification: VerificationState | "pending",
+) {
+  return !!access && access.accessClass === "free" && access.effectivePlan === "free" &&
+    access.ownsCoverly === false && access.overrideType === "none" &&
+    ((verification === "verified" && access.ownershipStatus === "none" &&
+      access.ownershipVerification === "not_owned") ||
+     (verification === "revoked" && access.ownershipStatus === "revoked" &&
+      access.ownershipVerification === "revoked"));
+}
+
+const blockedPurchase = (): RecoveryResult => ({
+  ok: false,
+  outcome: "failed",
+  message: "We couldn’t confirm that a purchase is needed. Verify your access or restore purchases.",
+});
 const eligible = (a: AccessCapabilities | null) =>
   !!a &&
   (a.ownsCoverly ||
@@ -63,7 +84,7 @@ export class EntitlementController {
   private queue: Promise<unknown> = Promise.resolve();
   private automatic: Promise<void> | null = null;
   private lastAutomatic = -Infinity;
-  private requireOwnership = false;
+  private recoveryChecked = false;
   private fingerprint: string | null = null;
   private state: EntitlementState = {
     access: null,
@@ -71,6 +92,7 @@ export class EntitlementController {
     refreshing: false,
     purchasing: false,
     pending: null,
+    interrupted: false,
     error: null,
   };
   constructor(userId: string, deps: Dependencies) {
@@ -101,10 +123,25 @@ export class EntitlementController {
           ? this.deps.reconcile(this.userId)
           : this.deps.read(this.userId));
         if (!this.deps.isCurrent()) return;
+        if (!this.recoveryChecked) {
+          const pending = await this.deps.recovery.pending().catch(() => null);
+          if (!this.deps.isCurrent()) return;
+          if (pending === true) this.update({ pending: "purchase", interrupted: true });
+          this.recoveryChecked = pending !== null;
+        }
+        // A Free response can lag a real store charge. Only verified ownership
+        // clears an uncertain purchase, including after a cold start.
+        if (access.ownsCoverly && this.state.pending === "purchase") {
+          await this.deps.recovery.clear().catch(() => { this.recoveryChecked = false; });
+          if (!this.deps.isCurrent()) return;
+          this.update({ pending: null, interrupted: false });
+        }
         this.update({
           access,
           error: null,
           verification:
+            access.ownershipVerification === "unverified" ? "unverified" :
+            !this.recoveryChecked && access.accessClass === "free" ? "unavailable" :
             access.ownershipVerification === "revoked" ? "revoked" : "verified",
         });
         this.deps.changed(access);
@@ -155,28 +192,32 @@ export class EntitlementController {
   }
   private result(kind: "purchase" | "restore"): RecoveryResult {
     if (!this.deps.isCurrent()) return changedAccount();
+    const completedPurchase = kind === "purchase" && !this.state.interrupted;
     if (this.state.verification === "auth_required")
       return {
-        ok: kind === "purchase",
+        ok: completedPurchase,
         pending: true,
         outcome: "auth_required",
         message:
-          kind === "purchase"
+          completedPurchase
             ? "Purchase successful. Sign in to the same Coverly account to confirm access. Do not purchase again."
-            : "Restore completed. Sign in to confirm access.",
+            : "Sign in to the same Coverly account to verify access before buying again.",
       };
     if (
       this.state.verification === "unavailable" ||
-      (this.state.pending === "purchase" && (!eligible(this.state.access) || (this.requireOwnership && !this.state.access?.ownsCoverly)))
+      this.state.verification === "unverified" ||
+      (this.state.pending === "purchase" && !this.state.access?.ownsCoverly)
     )
       return {
-        ok: kind === "purchase",
+        ok: completedPurchase,
         pending: true,
         outcome: "pending",
         message:
-          kind === "purchase"
-            ? "Purchase successful — confirming access. Retry verification or restore purchases later; do not purchase again."
-            : "Restore completed, but access verification is temporarily unavailable. Please retry.",
+          this.state.interrupted
+            ? "A previous purchase still needs verification. Retry or restore purchases. Contact support if this continues."
+            : kind === "purchase"
+            ? "Purchase successful — confirming access. Retry verification or restore purchases later. Do not purchase again."
+            : "Access verification is temporarily unavailable. Retry or restore purchases.",
       };
     if (eligible(this.state.access))
       return {
@@ -200,51 +241,86 @@ export class EntitlementController {
       message: "No eligible Coverly purchase was found for this account.",
     };
   }
-  async retry(): Promise<RecoveryResult> {
-    const kind = this.state.pending ?? "restore";
-    await this.refresh(true);
-    const result = this.result(kind);
-    if (!result.pending) this.update({ pending: null });
-    return result;
+  private busy(): RecoveryResult {
+    return { ok: false, outcome: "busy", message: "A purchase or restore is already processing." };
   }
+  async retry(): Promise<RecoveryResult> {
+    if (!this.deps.isCurrent()) return changedAccount();
+    if (this.state.purchasing) return this.busy();
+    this.update({ purchasing: true });
+    try {
+      const kind = this.state.pending ?? "restore";
+      await this.refresh(true);
+      const result = this.result(kind);
+      if (!result.pending) this.update({ pending: null });
+      return result;
+    } finally {
+      this.update({ purchasing: false });
+    }
+  }
+  // Recheck inside the SDK identity queue, immediately before the native call.
+  canPurchase = () =>
+    this.deps.isCurrent() && !!this.userId && this.recoveryChecked &&
+    !this.state.refreshing && !this.state.pending &&
+    purchaseEligible(this.state.access, this.state.verification);
+
   async transact(
     kind: "purchase" | "restore",
     store: () => Promise<StoreResult>,
-    requireOwnership = false,
   ): Promise<RecoveryResult> {
-    if (!this.deps.isCurrent()) return changedAccount();
-    if (this.state.purchasing)
-      return {
-        ok: false,
-        outcome: "busy",
-        message: "A purchase or restore is already processing.",
-      };
-    // Once the store has succeeded, another Buy action only retries verification.
-    if (this.state.pending) return this.retry();
-    this.requireOwnership = requireOwnership;
+    if (!this.deps.isCurrent() || !this.userId) return changedAccount();
+    if (this.state.purchasing) return this.busy();
+    if (kind === "purchase" && this.state.pending) return this.retry();
+    if (kind === "purchase" && !this.canPurchase()) return blockedPurchase();
     this.update({ purchasing: true, error: null });
+    let armed = false;
     try {
+      if (kind === "purchase") {
+        // A stale Free screen is never permission to open the store.
+        await this.refresh(true);
+        if (!this.deps.isCurrent()) return changedAccount();
+        if (!this.canPurchase()) return blockedPurchase();
+        armed = await this.deps.recovery.arm();
+        if (!armed) {
+          this.update({ pending: "purchase", interrupted: true });
+          return blockedPurchase();
+        }
+        if (!this.canPurchase()) {
+          await this.deps.recovery.clear();
+          return this.deps.isCurrent() ? blockedPurchase() : changedAccount();
+        }
+      }
       const transaction = await store();
+      if (!transaction.ok && armed && !transaction.uncertain) {
+        await this.deps.recovery.clear();
+        armed = false;
+      }
       if (!this.deps.isCurrent()) return changedAccount();
-      if (!transaction.ok)
+      if (!transaction.ok) {
+        if (armed) this.update({ pending: "purchase", interrupted: true });
         return {
           ok: false,
+          pending: armed,
           cancelled: transaction.cancelled,
-          outcome: transaction.cancelled ? "cancelled" : "failed",
+          outcome: armed ? "pending" : transaction.cancelled ? "cancelled" : "failed",
           message: transaction.error,
         };
-      this.update({ pending: kind });
+      }
+      // An explicit Restore can recover a pending purchase. It must not erase
+      // the purchase fence when RevenueCat still reports Free.
+      if (!this.state.pending) this.update({ pending: kind });
       await this.refresh(true);
       const result = this.result(kind);
       if (!result.pending) this.update({ pending: null });
       return result;
     } catch {
-      return {
-        ok: false,
-        outcome: "failed",
-        message:
-          "The store transaction could not be completed. Please try again.",
-      };
+      if (!this.deps.isCurrent()) return changedAccount();
+      if (armed) {
+        this.update({ pending: "purchase", interrupted: true });
+        return { ok: false, pending: true, outcome: "pending",
+          message: "We couldn’t confirm the store result. Retry verification or restore purchases." };
+      }
+      return blockedPurchase();
     } finally {
       this.update({ purchasing: false });
     }

@@ -10,19 +10,70 @@ Coverly uses two hosted Supabase projects:
 Production is never a development target. Confirm the project name and ref
 before every remote write.
 
+## QA ownership audit, 28 December 2026
+
+**Hold further QA database deployments until the ledger is reconciled.** The
+checkout's ignored `supabase/.temp/project-ref` still pointed to **production**
+at audit. Local mobile settings are independent of the CLI link. For future
+authorised QA work use an isolated working directory, verify the target and use
+`npx supabase` with explicit QA targeting where supported. Never copy the
+production link into a QA workspace.
+
+The read-only audit at `0bfe609` found 39 repository migrations and 31 QA
+rows. The first 26 versions and names match through `20260726000000`.
+All five October statements match the following repository SQL after
+normalising line endings and outer whitespace. All 22 final ownership function
+bodies matched the checkout.
+
+| Repository version | QA ledger version | Change |
+| --- | --- | --- |
+| 20260927190405 | 20261004044303 | Durable ownership access |
+| 20260927232224 | 20261004044306 | RevenueCat reconciliation |
+| 20260928073851 | 20261004044310 | Fair-use accounting |
+| 20260928180830 | 20261004044314 | Provider and claim controls |
+| 20260929070806 | 20261004044317 | Ownership analytics |
+
+Eight earlier versions have no QA ledger row.
+
+| Repository version | Evidence in QA |
+| --- | --- |
+| 20260729000000 | Admin list RPCs, indexes and pg_trgm present |
+| 20260729010000 | Directory pagination RPC and index present |
+| 20260806000000 | Analytics table, indexes, self-insert policy, activity column and RPC present |
+| 20260806010000 | Visibility RPCs and analytics index present, overview updated later |
+| 20260806020000 | Analytics drilldown RPC present |
+| 20260806030000 | Final completed-purchase analytics function body matches |
+| 20260809000000 | Review event keys preserved by the later ownership constraints |
+| 20260816215401 | Admin notification tables, indexes, enqueue function and trigger absent |
+
+The seven observed end states do not establish how those changes were applied.
+Recheck complete equivalence, including grants and superseding definitions, before
+any approved history changes. Replaying the review migration could remove ownership
+events. Never mark the absent notification migration applied. Its separate
+`send-admin-notification` Edge Function was also absent.
+
+The ten ownership-related QA functions were active with matching source and JWT
+settings on 28 December after deployment on 4 October. The two billing endpoints
+are `revenuecat-webhook` and `reconcile-revenuecat-purchases`. The others are
+`scan-room-photo`, `replacement-price-search`, `replacement-refinement-v2`,
+`replacement-search-refine` (disabled compatibility route), `voice-describe`,
+`voice-command`, `barcode-verify` and `generate-claim-pack`.
+
+QA enforced the provisional monthly settings. Ownership and accounting mutations
+were protected, storage buckets private and property creation guarded. The new
+verification, provider-attempt and ownership funnel records were empty. Real
+purchases, cross-user isolation and concurrent PostgreSQL operations remain
+untested. Review historic broad inventory grants and Supabase advisor warnings
+before release. Batch 7 changes mobile code and documentation only.
+
 ## Reconstruct a clean project
 
 The executable migration history is in `supabase/migrations`. It starts with
 an architecture-only baseline reconstructed from Production and contains no
 Production user, inventory, Auth-user, or Storage-object data.
 
-```powershell
-supabase link --project-ref vcddtypptyktdcfnkkia
-Get-Content supabase/.temp/project-ref
-supabase db push --linked --dry-run
-supabase db push --linked
-supabase functions deploy --project-ref vcddtypptyktdcfnkkia
-```
+For a genuinely empty, separately approved test project, validate the complete
+chain in order. Do not use this clean-project procedure on either hosted project.
 
 The two SQL files in `supabase/legacy` are historical manual snippets. They are
 not executable migrations; their policy intent is represented by the baseline.
@@ -43,6 +94,10 @@ values.
 - `SERPER_API_KEY`
 - `REVENUECAT_WEBHOOK_AUTHORIZATION`
 - `REVENUECAT_SECRET_API_KEY`
+- `REVENUECAT_EXPECTED_ENVIRONMENT` (sandbox for QA)
+- `REVENUECAT_PROJECT_ID`
+- `REVENUECAT_ALLOWED_APP_IDS`
+- `REVENUECAT_OWNED_PRODUCT_IDS`
 - `REVENUECAT_PLUS_ENTITLEMENT_IDS`
 - `REVENUECAT_FAMILY_ENTITLEMENT_IDS`
 - `REVENUECAT_PLUS_PRODUCT_IDS`
@@ -61,23 +116,23 @@ secrets. The branded confirmation and reset templates are in
 
 ## Application environments
 
-- Development and preview use `vcddtypptyktdcfnkkia`.
+- Hosted development and preview use `vcddtypptyktdcfnkkia`. Local development may use loopback.
 - Production uses `jqijavrugjidqzbbgpag`.
 - Preview uses `EXPO_PUBLIC_REVENUECAT_ENV=sandbox`.
 - Production uses `EXPO_PUBLIC_REVENUECAT_ENV=production`.
-- RevenueCat public SDK keys may use the same RevenueCat app/project where
-  Apple/Google sandbox transactions are selected by the store account/build.
+- Never treat an SDK key or sandbox flag as proof of native store isolation.
 
-Run `pnpm run verify:env` from `artifacts/mobile` with the intended EAS
-environment loaded before a build. A preview or production build must fail if
-the Supabase URL does not match `EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF`.
+See [mobile build readiness](mobile-build-readiness.md) for runtime pins,
+automatic build validation and the open native identity decision. See
+[billing and entitlements](billing-and-entitlements.md) for missing QA settings
+and native purchase acceptance criteria.
 
 ## Done looks like
 
 - A clean project accepts the complete migration chain in order.
 - The four private buckets and Storage policies exist without copied files.
 - All source-controlled Functions are active with the configured JWT mode.
-- Development/preview resolve to QA and Production remains unchanged.
+- Hosted development and preview resolve to QA and production remains unchanged.
 - Cross-user database and Storage isolation tests pass.
 
 ## Do not change

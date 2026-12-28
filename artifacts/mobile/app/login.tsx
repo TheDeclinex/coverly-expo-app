@@ -28,8 +28,6 @@ import { useColors } from "@/hooks/useColors";
 import {
   supabase,
   debugSupabaseUrl,
-  debugAnonKeyExists,
-  debugAnonKeyPrefix,
   anonKey,
 } from "@/lib/supabase";
 import { EMAIL_VERIFIED_URL, normalizeAuthEmail, PASSWORD_RESET_URL } from "@/lib/auth-links";
@@ -200,21 +198,13 @@ export default function LoginScreen() {
   const handleTestConnection = async () => {
     setTestLoading(true);
     setTestResult(null);
-    const keyDebug = `key set: ${debugAnonKeyExists}, prefix: ${debugAnonKeyPrefix}...`;
     try {
-      const res  = await fetch(HEALTH_URL, {
+      const res = await fetch(HEALTH_URL, {
         headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
       });
-      const text = await res.text();
-      setTestResult(
-        `platform: ${Platform.OS}\nurl: ${debugSupabaseUrl}\n${keyDebug}\n\n✅ ${res.status} ${res.statusText}\n${text}`
-      );
-    } catch (e: unknown) {
-      setTestResult(
-        `platform: ${Platform.OS}\nurl: ${debugSupabaseUrl}\n${keyDebug}\n\n❌ ${
-          e instanceof Error ? e.message : String(e)
-        }`
-      );
+      setTestResult(`${Platform.OS} · Backend health check returned HTTP ${res.status}.`);
+    } catch {
+      setTestResult(`${Platform.OS} · Could not reach the backend.`);
     } finally {
       setTestLoading(false);
     }

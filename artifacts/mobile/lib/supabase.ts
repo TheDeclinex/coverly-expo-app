@@ -8,10 +8,10 @@ import {
   validateBackendRuntimeConfig,
 } from "@/lib/runtime-config";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
+export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const expectedSupabaseProjectRef =
-  process.env.EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF?.trim().toLowerCase() || null;
+  process.env.EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF || null;
 export const runtimeAppEnvironment = resolveAppEnvironment(
   process.env.EXPO_PUBLIC_APP_ENV,
   __DEV__,
@@ -46,7 +46,6 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // Diagnostics only — never log or display the full key
 export const debugSupabaseUrl: string = supabaseUrl;
 export const debugAnonKeyExists: boolean = supabaseAnonKey.length > 0;
-export const debugAnonKeyPrefix: string = supabaseAnonKey.slice(0, 8);
 export const debugSupabaseHost: string | null = (() => {
   try {
     return new URL(supabaseUrl).host;
