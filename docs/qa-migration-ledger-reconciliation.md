@@ -1,11 +1,54 @@
 # Coverly QA migration history reconciliation
 
-**Batch 8A • 28 December 2026 • evidence and proposed procedure only**
+**Batch 8B complete • 28 December 2026 • Coverly QA only**
 
-The QA ledger still contains **31 rows**. The proposed repair would leave **38** of
-39 repository versions recorded. It requires explicit Batch 8B approval. Do
-not run an ordinary database push against this project. Nothing here
-authorises a release, schema deployment, notification setup or production access.
+QA records **38 of 39** canonical migrations. The only pending file is
+`20260816215401_admin_signup_notifications.sql`. Keep automated pushes on hold
+until a separate [notification deployment decision](admin-signup-notifications.md).
+The procedure below is the historical record of a completed operation.
+**Do not repeat the repairs.** The 31-row starting state no longer exists on QA.
+
+## Hosted execution record
+
+The operator used the approved [Batch 8A runbook](https://github.com/TheDeclinex/coverly-expo-app/commit/f8a0d607df09c7170a6ebe1be6a5879b12e108ab)
+on `feature/coverly-ownership-refresh` with the unchanged Batch 7 migration tree.
+The authenticated project lookup identified **Coverly QA** (`vcddtypptyktdcfnkkia`),
+`ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002. The isolated, unlinked workspace
+used `npx supabase@2.114.0` and `db.vcddtypptyktdcfnkkia.supabase.co`
+with `verify-full` and the validated Supabase Root 2021 CA. The initial login
+failed before SQL. After the authorised retry in a fresh secure shell, all
+preflight checks passed.
+
+The operator confirmed external QA activity was paused. Checks found no
+conflicting writes, scheduled work, prepared transactions or locks. Required
+privileges were present and the ledger dependency checks passed. Both encrypted
+DPAPI copies decrypted under the same Windows profile. Each matched the entire
+live 31-row starting ledger. The copies and redacted evidence remain outside Git.
+
+| Phase | First verified (UTC) | Action | Rows | Full ledger SHA-256 |
+| --- | --- | --- | ---: | --- |
+| 0 | 08:00:07 | Verified starting snapshot | 31 | `26e1811483fff7b58ba9902a8b4b4dfa7f5ab5763c5d7675b6bb13bbf9923559` |
+| 1 | 08:02:11 | Recorded five September versions and kept the October aliases | 36 | `6a95809d1120a35d7a495a3230b90b482e2e2bbcf4403f5c81a8c91cfe84a47e` |
+| 2 | 08:03:13 | Recorded seven verified historical versions | 43 | `350b0b27f3604f6d205ee407ef60c79e4f87d4beaefc1adc2d5faa3367bf783b` |
+| 3 | 08:04:12 | Retired only the five October aliases | 38 | `4397e42508080cf2286631839b202d894ca9ff70bcb08f79ba21a2aa1a9be015` |
+
+The initial list had 26 pairs, 13 local-only versions and five QA-only versions.
+The final list had 38 pairs, one local-only version and no QA-only versions.
+All 26 original canonical rows retained their full metadata. All 12 additions
+matched the approved versions. Across 11 checks the 311-record catalogue
+digest and scoped application data fingerprint stayed unchanged. All ten
+invariants passed. The data fingerprint covers the checked application tables
+in `public` and `private`. It does not cover Auth users or Storage payloads.
+
+At 08:05:17 UTC the guarded `db push --dry-run --include-all` listed only
+the pending notification migration. The final verification at 08:05:38 UTC
+matched phase 3. The secure session closed at 08:05:39 UTC. Only migration
+history changed. No migration SQL ran, no schema or application data changed,
+and no live push, deployment, recovery operation or production access occurred.
+
+## Batch 8A proposal before execution
+
+The original assessment, mappings, preflight hashes and safeguards follow.
 
 | Proposed change | Effect |
 | --- | --- |
@@ -34,7 +77,7 @@ authorises a release, schema deployment, notification setup or production access
   points to `jqijavrugjidqzbbgpag`. Leave it untouched. Never run these commands
   from the linked checkout or infer a database target from mobile settings.
 
-## Inventory and decisions
+## Pre-repair inventory and decisions
 
 There was no change in versions or names since the audit. The first 26 match
 through `20260726000000`, including the exact string `20260702999000`. Keep
@@ -45,7 +88,7 @@ The last five QA rows contain one SQL string each. Each name and complete
 SQL string matches its repository counterpart after CR removal and trimming
 outer whitespace. SHA-256 below is over that normalised UTF-8 SQL.
 
-| Canonical version | Current QA version | Complete SQL SHA-256 |
+| Canonical version | Retired QA version | Complete SQL SHA-256 |
 | --- | --- | --- |
 | `20260927190405` | `20261004044303` | `97f6832419d8fb00fd1a3449edef1f4d293b64a3e60af3f20b7513eaed9a1c38` |
 | `20260927232224` | `20261004044306` | `f97872bef128f56182bd922825317b5878bf34393f497510f38af10d3ab144a4` |
@@ -104,7 +147,7 @@ comparison records. QA and the fixture produced the same digest
   store, notification, concurrency or user-isolation behaviour. Keep the
   commercial settings and all service configuration unchanged.
 
-## Snapshot and evidence to retain
+## Pre-repair snapshot and evidence to retain
 
 A Windows CurrentUser DPAPI backup, `Coverly-QA-20261228-ledger.json.dpapi`,
 is stored outside Git in the Coverly chat workspace. It contains **only**
@@ -130,6 +173,10 @@ Stop if the fresh preflight hash differs. A historical export cannot replace
 a current snapshot after drift.
 
 ## Batch 8B operating procedure
+
+**Archived after execution.** The checks and commands below refer to the
+original maintenance window. The phase 0 digest intentionally rejects the
+reconciled ledger. Never update that guard to replay this procedure.
 
 ### 1. Confirm authority and target
 
@@ -384,10 +431,10 @@ the change window is signed off. Close the dedicated shell in all cases.
 If any check fails, close the shell to clear the password and handle recovery
 in a new validated session. Retain the original data digest and workspace.
 
-**The full dry run must offer only the notification migration.** Without
-`--include-all`, the tested `db push --dry-run` failed with
-`LegacyDbPushMissingRemoteError` because this is an older gap. Both outcomes
-are expected. Any existing ownership, analytics or admin change in the plan is
+**The full dry run must offer only the notification migration.** In the local
+rehearsal, `db push --dry-run` without `--include-all` failed with
+`LegacyDbPushMissingRemoteError` because this is an older gap. Only the
+`--include-all` dry run ran on QA. Any existing ownership, analytics or admin change in the plan is
 a stop condition. Never remove `--dry-run` or accept a suggestion to perform
 a real push. Keep automated pushes on hold until the separate notification
 decision. The [notification guide](admin-signup-notifications.md) covers
@@ -480,7 +527,7 @@ The helper was exercised with loopback transport and synthetic starting hashes.
 A deliberately incorrect phase was rejected. The second pass verified the
 catalogue and application data fingerprints at each checkpoint and after
 the dry run. Hosted TLS, privileges, network reachability and concurrent
-hosted changes remain preflight checks.
+activity were checked separately during the QA maintenance window.
 
 The first inverse repair experiment restored the original version/name list and
 removed the 12 additions. It failed the full metadata comparison as expected.
@@ -493,8 +540,8 @@ separately and was never imported into the test database.
 
 ## Batch 8B approval boundary
 
-Request approval for the three forward repair calls in step 5 on
-`vcddtypptyktdcfnkkia` only, together with the read-only checks and dry run.
-Exclude emergency restoration, live database pushes, notification deployment,
-production access, configuration changes and all other service operations.
-Obtain separate authority if any recovery writes become necessary.
+The three approved forward calls in step 5 on `vcddtypptyktdcfnkkia`,
+their verification and the dry run are complete. That approval is closed.
+It excluded emergency restoration, live database pushes, notification
+deployment, production access and configuration changes. Any further
+operation, including recovery writes, requires separate approval.

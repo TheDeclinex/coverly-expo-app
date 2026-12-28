@@ -1,5 +1,12 @@
 # Admin signup push notifications
 
+> **Pending on QA, 28 December 2026.** After [Batch 8B](qa-migration-ledger-reconciliation.md),
+> `20260816215401_admin_signup_notifications.sql` is the only outstanding
+> migration. The notification tables, indexes, enqueue function, Auth trigger
+> and `send-admin-notification` Edge Function remained absent. No webhook was
+> configured during the repair. The design and setup steps below require a
+> separate deployment decision. Do not mark the migration applied to clear the gap.
+
 This internal feature sends registered Coverly admins a push when a row is
 inserted into `auth.users`. It does not change signup and never makes an HTTP
 request inside the auth transaction.

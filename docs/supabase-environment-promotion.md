@@ -10,10 +10,17 @@ Coverly uses two hosted Supabase projects:
 Production is never a development target. Confirm the project name and ref
 before every remote write.
 
-## QA ownership audit, 28 December 2026
+## QA migration history, 28 December 2026
 
-**Hold further QA database deployments until the ledger is reconciled.** The
-checkout's ignored `supabase/.temp/project-ref` still pointed to **production**
+[Batch 8B](qa-migration-ledger-reconciliation.md) reconciled the QA ledger from
+31 to 38 rows without replaying SQL. All 38 versions match the repository.
+The only remaining gap is `20260816215401_admin_signup_notifications.sql`.
+Keep automated pushes on hold pending a separate [notification decision](admin-signup-notifications.md).
+The history repair did not deploy any schema or Edge Function.
+
+## QA ownership audit before reconciliation, 28 December 2026
+
+The checkout's ignored `supabase/.temp/project-ref` still pointed to **production**
 at audit. Local mobile settings are independent of the CLI link. For future
 authorised QA work use an isolated working directory, verify the target and use
 `npx supabase` with explicit QA targeting where supported. Never copy the
@@ -25,7 +32,7 @@ All five October statements match the following repository SQL after
 normalising line endings and outer whitespace. All 22 final ownership function
 bodies matched the checkout.
 
-| Repository version | QA ledger version | Change |
+| Repository version | Retired QA version | Change |
 | --- | --- | --- |
 | 20260927190405 | 20261004044303 | Durable ownership access |
 | 20260927232224 | 20261004044306 | RevenueCat reconciliation |
@@ -33,7 +40,7 @@ bodies matched the checkout.
 | 20260928180830 | 20261004044314 | Provider and claim controls |
 | 20260929070806 | 20261004044317 | Ownership analytics |
 
-Eight earlier versions have no QA ledger row.
+Eight earlier versions had no QA ledger row at audit.
 
 | Repository version | Evidence in QA |
 | --- | --- |
@@ -46,11 +53,11 @@ Eight earlier versions have no QA ledger row.
 | 20260809000000 | Review event keys preserved by the later ownership constraints |
 | 20260816215401 | Admin notification tables, indexes, enqueue function and trigger absent |
 
-The seven observed end states do not establish how those changes were applied.
-Recheck complete equivalence, including grants and superseding definitions, before
-any approved history changes. Replaying the review migration could remove ownership
-events. Never mark the absent notification migration applied. Its separate
-`send-admin-notification` Edge Function was also absent.
+Batch 8A verified the first seven end states, including grants and superseding
+definitions. This evidence does not establish how they were originally applied.
+Batch 8B recorded all seven without replay. Replaying the review migration could
+remove ownership events. Never mark the absent notification migration applied.
+Its separate `send-admin-notification` Edge Function also remained absent.
 
 The ten ownership-related QA functions were active with matching source and JWT
 settings on 28 December after deployment on 4 October. The two billing endpoints

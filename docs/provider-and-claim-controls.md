@@ -2,8 +2,9 @@
 
 > **QA update, 28 December 2026.** The deployment notes below describe the
 > original implementation checkpoint. QA received the ownership migrations
-> and ten associated functions on 4 October. See the [QA audit and deployment
-> hold](supabase-environment-promotion.md) and [remaining acceptance tests](billing-and-entitlements.md).
+> and ten associated functions on 4 October. See the completed
+> [QA history reconciliation](qa-migration-ledger-reconciliation.md) and
+> [remaining acceptance tests](billing-and-entitlements.md).
 > Batch 7 leaves the provisional allowances and provider limits unchanged.
 
 This is the current provider inventory, superseding the deferred-route snapshot

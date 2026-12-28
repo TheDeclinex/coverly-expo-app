@@ -10,9 +10,14 @@ and the Batch 7 rules here take precedence.
 **Verified on QA at 0bfe609.** All five ownership migrations and ten affected
 functions were deployed on 4 October. No successful ownership verification or
 new provider execution was recorded at audit. The CLI link still targeted
-production. Hold future database deployment until the QA history is reconciled.
+production.
 
-**Local Batch 7 only.** No backend, store, EAS service, signing, native identity,
+**Batch 8B.** The [QA history reconciliation](qa-migration-ledger-reconciliation.md)
+is complete. The only pending migration covers admin signup notifications.
+Automated pushes remain on hold pending that separate decision. The repair
+did not change billing configuration or verify real purchases.
+
+**Batch 7 source changes.** No backend, store, EAS service, signing, native identity,
 price, allowance or expenditure settings were changed. No build was made.
 The intended standard price is NZ$79.99 once. Show the store's localised
 `priceString` unchanged. Free keeps one property and Owned five. Both keep
