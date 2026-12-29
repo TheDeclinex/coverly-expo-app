@@ -45,7 +45,9 @@ if (environment) {
       issues.push("Invalid or missing ownership package ID.");
     }
     if (!validOfferingId(environment, env.EXPO_PUBLIC_REVENUECAT_OFFERING_ID)) {
-      issues.push("Invalid or missing RevenueCat offering ID.");
+      issues.push(environment === "preview"
+        ? "Preview requires the exact owned_qa RevenueCat offering."
+        : "Invalid production RevenueCat offering.");
     }
   }
 }

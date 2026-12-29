@@ -45,12 +45,12 @@ const offeringId = process.env.EXPO_PUBLIC_REVENUECAT_OFFERING_ID;
 const productId = Platform.OS === "ios" ? process.env.EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID
   : Platform.OS === "android" ? process.env.EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID : undefined;
 const packageId = process.env.EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID;
+const offeringConfigured = validOfferingId(billingAppEnvironment, offeringId);
 export const ownershipPackageMapping = {
-  productId: validProductId(productId, Platform.OS) ? productId! : null,
+  productId: offeringConfigured && validProductId(productId, Platform.OS) ? productId! : null,
   packageId: validPackageId(packageId) ? packageId! : null,
 };
 const salesConfigured = !!ownershipPackageMapping.productId && !!ownershipPackageMapping.packageId &&
-  validOfferingId(billingAppEnvironment, offeringId) &&
   (billingAppEnvironment === "development" || process.env.EXPO_PUBLIC_BILLING_GATES_ENABLED === "true");
 
 let loadedOffering: PurchasesOffering | null = null;
@@ -140,6 +140,7 @@ export async function clearBillingUser() {
 
 function selectedPackage(offering: PurchasesOffering | null) {
   if (!salesConfigured || !offering?.identifier ||
+      !validOfferingId(billingAppEnvironment, offering.identifier) ||
       (offeringId && offering.identifier !== offeringId)) return null;
   const pkg = selectOwnershipPackage(offering.availablePackages, ownershipPackageMapping);
   if (!pkg) return null;

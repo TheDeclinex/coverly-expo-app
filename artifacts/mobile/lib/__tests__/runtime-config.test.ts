@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import { validOfferingId } from "../environment-policy.mjs";
 import * as runtime from "../runtime-config.ts";
 
 import {
@@ -120,9 +121,9 @@ const release = {
   EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID: "fixture.ios",
   EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID: "fixture_android",
   EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID: "$rc_lifetime",
-  EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "fixture-qa",
+  EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "owned_qa",
 };
-const production = { ...release, EXPO_PUBLIC_APP_ENV: "production",
+const production = { ...release, EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "Default", EXPO_PUBLIC_APP_ENV: "production",
   EXPO_PUBLIC_SUPABASE_URL: origin(prod), EXPO_PUBLIC_EXPECTED_SUPABASE_PROJECT_REF: prod,
   EXPO_PUBLIC_REVENUECAT_ENV: "production" };
 
@@ -145,6 +146,38 @@ test("actual client module throws before createClient on an invalid target and F
   assert.equal(clients, 1);
 });
 
+const rejectedOfferings = ["", " ", "owned_v1", "Default", "claim_pack", "fixture-qa",
+  "OWNED_QA", "owned_QA", " owned_qa", "owned_qa ", "owned_qa\n", "owned-qa", "owned_qa/"];
+
+test("only the literal QA offering passes preview and qa, unknown environments fail closed", () => {
+  for (const environment of ["preview", "qa"]) {
+    assert.equal(validOfferingId(environment, "owned_qa"), true);
+    for (const id of [undefined, ...rejectedOfferings]) assert.equal(validOfferingId(environment, id), false);
+  }
+  for (const environment of ["", "staging", "Preview"]) {
+    assert.equal(validOfferingId(environment, "owned_qa"), false);
+    assert.equal(validOfferingId(environment, "Default"), false);
+  }
+  assert.equal(validOfferingId("development", "local-test"), true);
+  assert.equal(validOfferingId("production", "owned_qa"), false);
+  assert.equal(validOfferingId("production", undefined), true);
+});
+
+test("standalone release verification enforces the same QA and production isolation", () => {
+  const verify = (env: Record<string, string>) => {
+    const result = spawnSync(process.execPath, ["scripts/verify-release-env.mjs"], {
+      encoding: "utf8", env: { NODE_ENV: "test", SystemRoot: process.env.SystemRoot, ...env },
+    });
+    assert.ifError(result.error);
+    return result.status;
+  };
+  assert.equal(verify(release), 0);
+  assert.equal(verify({ ...release, EXPO_PUBLIC_APP_ENV: "qa" }), 0);
+  assert.equal(verify({ ...release, EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "owned_v1" }), 1);
+  assert.equal(verify({ ...production, EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "owned_qa" }), 1);
+  assert.equal(verify({ ...release, EXPO_PUBLIC_APP_ENV: "staging" }), 1);
+});
+
 test("automatic EAS hook validates actual profile independently, without printing configuration", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const [node, script, flag] = pkg.scripts["eas-build-pre-install"].split(" ");
@@ -158,6 +191,13 @@ test("automatic EAS hook validates actual profile independently, without printin
     return r.status;
   };
   assert.equal(run(release), 0);
+  const { EXPO_PUBLIC_REVENUECAT_OFFERING_ID: offering, ...missing } = release;
+  assert.equal(run(missing), 1);
+  assert.equal(run({ ...release, EXPO_PUBLIC_APP_ENV: "qa" }), 0);
+  assert.equal(run({ ...production, EXPO_PUBLIC_REVENUECAT_OFFERING_ID: offering }, "production"), 1);
+  for (const id of rejectedOfferings) {
+    assert.equal(run({ ...release, EXPO_PUBLIC_REVENUECAT_OFFERING_ID: id }), 1, id);
+  }
   assert.equal(run(production, "production"), 0);
   assert.equal(run(release, ""), 1);
   assert.equal(run(production, "preview"), 1);

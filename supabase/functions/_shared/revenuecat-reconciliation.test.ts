@@ -184,6 +184,19 @@ test("canonical environment and app/project fields are verified", () => {
   p.project_id = "wrong";
   assert.throws(() => canonicalState(p, a, config), /wrong_project/);
 });
+for (const product of ["coverly_ios_owned", "coverly_owned"]) {
+  test(`${product} receipts cannot cross the QA / production boundary`, () => {
+    const receipt = payload(a, "coverly_owned", product);
+    const production = { ...config, ownedProductIds: [product] };
+    const qa = { ...production, environment: "sandbox" as const };
+    assert.equal(canonicalState(receipt, a, production).owned, true);
+    assert.throws(() => canonicalState(receipt, a, qa), /wrong_environment/);
+    receipt.subscriber.non_subscriptions[product][0].is_sandbox = true;
+    assert.equal(canonicalState(receipt, a, qa).owned, true);
+    assert.throws(() => canonicalState(receipt, a, production), /wrong_environment/);
+  });
+}
+
 test("ambiguous mixed-environment receipts cannot borrow a production transaction", () => {
   const p: any = payload();
   p.subscriber.non_subscriptions.lifetime.push({

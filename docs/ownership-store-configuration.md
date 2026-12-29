@@ -1,5 +1,93 @@
 # Coverly Owned — store configuration and native acceptance
 
+## Batch 9C verified configuration
+
+**29 December 2026 NZDT** · [9B commit](https://github.com/TheDeclinex/coverly-expo-app/commit/1edf3c9beafff5a6f5e1a607eaa24be190ed949b) · **Drafts created. Native checkout untested.**
+
+Use this record for current status. The 9A and 9B snapshots below are historical.
+Keep sales, activation, submission, builds, tester changes and backend configuration
+on hold. See [approved copy](#commercial-configuration), [configuration names](#configuration-contract)
+and the [next sequence](#batch-9d-execution-sequence).
+
+### Configuration matrix
+
+The authenticated consoles matched Coverly, `nz.coverly.app` on both platforms
+and RevenueCat `proj860e69f4`. Before creation Apple showed no IAP, Play only
+Claim Pack, and RevenueCat had neither Owned product, entitlement nor offering.
+The Paid Apps Agreement was Active through 25 June 2027. No terms were accepted.
+Fresh reads after saving confirmed the following.
+
+| Record | Persisted result | Status and remaining dependency |
+| --- | --- | --- |
+| [Apple 6784164282](https://appstoreconnect.apple.com/apps/6784164282/distribution/iaps/6853336566) | Non-Consumable `coverly_ios_owned`, Apple record `6853336566`, reference **Coverly Owned One-Time Purchase**. English (Australia), the app's primary language, **Coverly Owned** and [approved description](#commercial-configuration). Family Sharing off. Tax matches parent app. | Created, **Prepare for Submission** in Apple. RevenueCat shows **Missing Metadata**. No submission or review in progress. Supply a genuine purchase-screen screenshot, check metadata propagation and include the [first non-consumable with a new app version](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/) under separate authority. Review notes optional. |
+| Apple retail | NZD **$79.99** current price, NZ base. Only NZ selected (1 of 175), future regions off. Apple's automatic equivalent price table is separate from availability. | Verified on reload. No live sale or on-device sheet. |
+| [Play 4974287305497907150](https://play.google.com/console/u/0/developers/5434870426262249841/app/4974287305497907150/one-time-products/sku/coverly_owned) | Distinct `coverly_owned`, English (UK) **Coverly Owned** and exact approved description. One `buy-once` Buy option, **Backwards compatible**, multiple quantities off. Digital app sales default retained. | Created, **Draft**, inactive. [Draft options are unavailable through Play Billing](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en). Activation needs a separate shared-listing exposure decision. |
+| Play retail | NZD **$79.99** including displayed 15% tax under [Play's NZ inclusive pricing](https://support.google.com/googleplay/android-developer/answer/138000?hl=en-GB). Only NZ available within the draft. Future regions unavailable. | Bulk conversion previewed $89.99. Corrected in the NZ price cell **before** draft save. Reopened the saved option and verified $79.99. No checkout. |
+| [Apple product](https://app.revenuecat.com/projects/860e69f4/product-catalog/products/prodda1371ecb1) | `app81a92db8bd` → `coverly_ios_owned` | Manually registered and verified **Non-consumable**. Store approval outstanding. |
+| [Play product](https://app.revenuecat.com/projects/860e69f4/product-catalog/products/prod21d6021852) | `app9e904fc1b1` → `coverly_owned`. RevenueCat generated this exact ID without an option suffix. | Explicit **Non-consumable**, verified. No automatic consumption configured. [Manual registration](https://www.revenuecat.com/docs/offerings/products-overview) needed no activation. Native acknowledgement and restoration untested. |
+| [Entitlement](https://app.revenuecat.com/projects/860e69f4/product-catalog/entitlements/entlb723bf1e1c) | `coverly_owned` · Coverly one-time ownership access | Created and verified. Exactly the two above, no subscriptions, Claim Pack or Test Store. |
+| [QA offering](https://app.revenuecat.com/projects/860e69f4/product-catalog/offerings/ofrng1450e1815f) | `owned_qa` · Coverly one-time ownership QA. One standard Lifetime (`LIFETIME`), literal `$rc_lifetime`, required package description **Coverly Owned**. | Created and verified non-default. One corresponding Owned product per registered app. No Test Store item, targeting or assignment change. `owned_v1` absent. |
+| Existing catalog | `Default` remains the default with four packages and all eight [subscription associations](#revenuecat). Plus and Family retain four products each. `claim_pack` retains one package with Play `coverly_claim_pack`. | Rechecked, unchanged. No changes to app pricing, legacy plans or availability. |
+| Routing and account policy | Both webhooks Active, All apps, Recommended events. Production only to production, Sandbox only to QA. Restore remains Transfer to new App User ID in production and Keep with original App User ID in sandbox. Sandbox Testing Access remains Anybody. | Verified during preflight, untouched. [9B limitations](#verification-and-remaining-safeguards) still apply except the preview offering gap fixed below. |
+
+### Production exposure and compatibility
+
+Apple showed 1.0.2 Ready for Distribution. Play showed 21 (1.0.2) at 100%
+rollout. Both RevenueCat registrations reported React Native SDK 9.0.0.
+The 1.0.2 [main snapshot](https://github.com/TheDeclinex/coverly-expo-app/tree/b041f90142813eb9226093d4e0a2d02f91675c12/artifacts/mobile)
+uses an explicit offering or current in `lib/billing.ts`. The upgrade page
+only groups that offering's packages. `packagePlan` treats a non-Family item
+as Plus, so a misdirected Lifetime package could be presented as Plus.
+No catalog-wide purchase path was found. No exact binary-to-commit or
+embedded environment attestation was available.
+
+[SDKs can look up non-default offerings](https://www.revenuecat.com/docs/getting-started/displaying-products).
+The targeting page showed setup controls and no existing rule directing clients
+to Owned. No existing client path to this new ID was identified. Keep both
+products unavailable to public buyers. Never use placement, experiment,
+default or targeting changes to test them. A draft and an unsubmitted IAP
+permit catalog preparation without opening a public sale. Reassess all shipped
+clients before activation. QA naming alone offers no access control.
+
+Installed `react-native-purchases` 9.0.0 declares `purchases-hybrid-common`
+15.0.0. [Release notes](https://github.com/RevenueCat/react-native-purchases/releases/tag/9.0.0)
+list Android SDK 9.1.0 and Play Billing 8, above [the 7.11.0 minimum](https://www.revenuecat.com/docs/getting-started/entitlements/android-products#add-non-consumable-products).
+Verify the resolved native dependency and raw store/receipt identifiers in a
+future approved build. Verify that Play acknowledges the purchase without consuming it.
+
+### Validation in 9C
+
+- [Shared policy](../artifacts/mobile/lib/environment-policy.mjs) accepts only
+  exact `owned_qa` for preview and its QA alias. Unknown environments fail.
+  Local development retains explicit test offerings. Production rejects QA
+  even if returned as current. Only production with no configured offering may use
+  current. No missing explicit lookup falls back.
+- [Billing](../artifacts/mobile/lib/billing.ts) removes the purchase mapping
+  on bad configuration, checks the returned offering when selecting and again
+  at checkout, and keeps Free and restore independent. [Release verification](../artifacts/mobile/scripts/verify-release-env.mjs)
+  and EAS pre-install use the same rule. No new sales flags or production
+  configuration. No changes to allowances, EAS, Supabase, builds or delivery.
+- **821 automated tests passed**, zero skipped. Node 24.15.0 with
+  `--experimental-strip-types --test` ran all 662 mobile tests from
+  `artifacts/mobile` (`lib/__tests__/*.test.ts`) and all 159 backend tests
+  from the root (`supabase/**/*.test.ts`, local in-memory PGlite via
+  `COVERLY_PGLITE_MODULE`). Fixtures covered wrong IDs and environments,
+  missing/blank inputs, standalone and EAS checks, both approved SKUs and
+  Lifetime, changed attribution, checkout eligibility, account switching,
+  unverified recovery, duplicates, legacy access and receipt rejection in
+  both directions for each SKU.
+- Mobile, library, API and scripts TypeScript checks passed with the installed
+  compiler. The root pnpm wrapper attempted preinstall and lacked `sh` on
+  Windows. Direct checks isolated unrelated TS2322 React type conflicts in
+  `artifacts/mockup-sandbox/src/components/ui/calendar.tsx:132` and
+  `spinner.tsx:7`. Workspace typechecking remains blocked there. Git whitespace
+  check passed.
+- Native purchase, restore, transfer, notification delivery, propagation, refunds
+  and actual device pricing remain untested. No financial or sandbox transaction
+  was performed. Rollback starts by keeping store distribution and activation
+  closed. Preserve identifiers, entitlements and history. Investigate any
+  exposure before authorising changes. Do not delete or recycle records.
+
 ## Batch 9B isolation record
 
 **29 December 2026 NZDT (28 December UTC)** · [Batch 9A baseline](https://github.com/TheDeclinex/coverly-expo-app/commit/fe570bd64ea3ea0acfb14ba53b6161594c37b35a) · **Option C confirmed.**
@@ -92,7 +180,7 @@ received before the saves. Check with those operators before resuming testing.
 | Future production | The same verifier configured for production rejects sandbox receipts. This is **not deployed protection on v21**. Retain the upstream filter and require an independently reviewed production cutover. No production deployment or database access took place. |
 | Mixed receipts | Matching uses the entitlement product and purchase time. A matching transaction must have the expected Boolean environment. Ambiguous matches, mismatched recognised entitlements and wrong identity fail closed. One App User ID may still have history in both environments. V1 may omit app/project fields and does not prove complete alias history. |
 | Account and checkout | Billing requires a signed-in UUID. Account changes invalidate stale operations. The local marker is scoped by backend and user. Server access decides ownership. Retry reconciles only. Restore works for the original identity without an active offering. Local fixtures covered legacy Plus and Family, cancellation, overrides, restart and the double-tap guard. No live receipt was used. |
-| Offering selection | Preview requires a valid explicit offering, but does **not** pin the literal `owned_qa`. A preview fixture also accepted `owned_v1`. Verify the resolved ID and product pair before any sale. Add narrow profile-specific pins and negative tests in a separately approved patch. Do not rely on a name to establish store environment. |
+| Offering selection | 9B accepted `owned_v1` in preview. The [9C fix](#validation-in-9c) closes this gap. Store environment still needs independent verification. |
 
 **Regression evidence.** All 231 existing local tests passed, with no skips.
 The 160 mobile cases covered runtime configuration, identity, entitlements,
@@ -153,14 +241,14 @@ Play track membership and licence testing remain independent requirements.
    retries. Any receipt investigation, replay or customer remediation needs
    independent authorisation. Never send a verification event to production.
 
-[9C product steps](#batch-9c-product-sequence-for-separate-approval) · [9A baseline](#evidence-and-limits) · [Architecture](#which-native-architecture-to-use) ·
-[Product matrix](#commercial-configuration-for-approval) · [Configuration names](#configuration-contract) ·
+[9C status](#configuration-matrix) · [9D plan](#batch-9d-execution-sequence) · [9A baseline](#evidence-and-limits) · [Architecture](#which-native-architecture-to-use) ·
+[Product matrix](#commercial-configuration) · [Configuration names](#configuration-contract) ·
 [Acceptance](#native-acceptance-checklist) · [Legacy and rollback](#legacy-transition-and-rollback)
 
 ## Evidence and limits
 
 **Historical Batch 9A snapshot, 28 December 2026.** For current settings and
-approvals use the Batch 9B record above. Keep [signup notifications](admin-signup-notifications.md)
+approvals use the Batch 9C record above. Keep [signup notifications](admin-signup-notifications.md)
 deferred. No application migration is needed.
 
 The following observations came from authenticated service settings, the QA-only
@@ -257,7 +345,7 @@ uses the legacy webhook described in the [dependency check](#dependency-check).
    `logIn`. Do not use a tester email, a shared ID or a production UUID. Avoid
    any restore or payment while changing accounts. SDK updates trigger a check
    for the current account in [EntitlementsContext](../artifacts/mobile/context/EntitlementsContext.tsx).
-3. Preview looks up an explicit offering in `offerings.all`. Only production
+3. Preview looks up exactly `owned_qa` in `offerings.all`. Only production
    with no explicit ID can use `current`. A configured miss fails closed.
    [Package selection](../artifacts/mobile/lib/upgrade-model.ts) requires one
    unambiguous package and product pair, matching offering attribution where
@@ -372,7 +460,7 @@ Use separate devices or clean OS profiles, guard the shared `coverly` scheme and
 and clear prior auth state. Disable updates for the test build or prove a
 QA-only channel and compatible runtime with no production update path.
 
-## Commercial configuration for approval
+## Commercial configuration
 
 **Confirmed model.** Free download, one property, unlimited manual inventory
 and rooms, limited AI assistance. Owned is a single NZ$79.99 purchase with up
@@ -380,11 +468,11 @@ to five properties, unlimited manual inventory and rooms, fair-use AI scans
 and replacement pricing, Claim Packs and restorable ownership. No subscription,
 introductory price, consumable credit or top-up. Defer numeric limits to Batch 10.
 
-**Identifiers approved for planning only.** The entitlement name is required by
+**Identifiers created and verified.** The entitlement name is required by
 the current code. Do not use the numeric Apple catalogue ID or a RevenueCat
 internal product record ID in the mobile product fields.
 
-| Field | Proposed configuration |
+| Field | Approved configuration |
 | --- | --- |
 | Apple product ID | `coverly_ios_owned` |
 | Apple reference / customer display | `Coverly Owned One-Time Purchase` / **Coverly Owned** |
@@ -411,30 +499,26 @@ Show the store's `priceString` unchanged beside the purchase action and link to
 fair-use terms. Explain that online features depend on service availability.
 Do not promise unlimited processing or perpetual hosting.
 
-### Naming and price checks before saving
+### Permanent identifiers and pricing
 
-- A shared `coverly_owned` SKU passes both client validators, the
+- The two distinct IDs fit the client validators, the
   [Apple ID rules](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information)
   and [Play ID rules](https://developers.google.com/android-publisher/api-ref/rest/v3/monetization.onetimeproducts).
   [RevenueCat maps products per registered app](https://www.revenuecat.com/docs/offerings/products-overview).
-  Prefer separate IDs to match Coverly's existing iOS naming and distinguish
+  Separate IDs match Coverly's existing iOS naming and distinguish
   transactions when v1 attribution is absent. Names alone do not authenticate
-  a store. Check availability in the correct accounts at creation. Treat both
+  a store. Treat both
   product IDs, product type and purchase option ID as permanent. [Play product IDs](https://support.google.com/googleplay/android-developer/answer/1153481?hl=en)
   and Apple product IDs cannot be recycled after deletion. Never enable Family Sharing speculatively.
 - The [first Play Buy option](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en)
   is backwards compatible by default. Verify it explicitly. A draft or inactive
-  option will not be returned. Do not append `:buy-once` to the proposed SKU.
+  option will not be returned. Do not append `:buy-once` to the Play SKU.
   Compare the actual SDK and v1 product strings before permitting checkout.
   Stop on a different shape. Do not loosen the selector.
 - [Apple price points](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/set-a-price-for-an-in-app-purchase)
-  are discrete. [NZ storefront evidence](https://apps.apple.com/nz/app/subpaws-subscription-tracker/id6792933224)
-  shows $79.99 for a one-time listing. [Play supports NZD](https://support.google.com/googleplay/android-developer/answer/9306917?hl=en-GB)
-  and [regional prices](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en).
-  **The exact Coverly price was not selectable in this read-only audit.** No
-  ownership product exists. Confirm both NZ console price previews and both
-  device sheets. Stop if the final retail amount differs. Never substitute
-  another tier or rely on automatic currency conversion.
+  are discrete. Both stores now show the approved price for NZ. Check both
+  device sheets before any payment. Stop if the final retail amount differs.
+  Never substitute another tier or rely on automatic currency conversion.
 
 ## Configuration contract
 
@@ -481,7 +565,7 @@ will fail the platform key checks.
 | `REVENUECAT_EXPECTED_ENVIRONMENT` | **Absent** | `sandbox` in lowercase |
 | `REVENUECAT_PROJECT_ID` | **Absent** | `proj860e69f4` for shared project |
 | `REVENUECAT_ALLOWED_APP_IDS` | **Absent** | `app81a92db8bd,app9e904fc1b1` |
-| `REVENUECAT_OWNED_PRODUCT_IDS` | **Absent** | `coverly_ios_owned,coverly_owned` after creation and verification |
+| `REVENUECAT_OWNED_PRODUCT_IDS` | **Absent** | `coverly_ios_owned,coverly_owned` |
 | `REVENUECAT_SECRET_API_KEY` | Present | Verify server-only v1 read capability and project scope privately |
 | `REVENUECAT_WEBHOOK_AUTHORIZATION` | Present | Independent QA secret. Configure the matching full Bearer header privately in RevenueCat. The handler adds the prefix for comparison. |
 | `REVENUECAT_WEBHOOK_SIGNING_SECRET` | Absent, optional | Leave unset unless a compatible timestamped HMAC sender exists. Both checks apply if both are set. |
@@ -501,66 +585,81 @@ screenshots, command arguments, source, client files, logs or shell history.
 Verify presence and success status only. Setting the four missing names may
 activate previously failing requests. Review pending retries before doing so.
 
-## Batch 9C product sequence for separate approval
+## Batch 9D execution sequence
 
-The identifiers and NZ price in the [matrix](#commercial-configuration-for-approval)
-are approved for planning only. No store or RevenueCat product, entitlement,
-offering or package was created in 9B. Keep `Default`, `claim_pack`, Plus,
-Family and all existing associations available. Stop on any mismatch.
+**Proposed only.** Each external change, build, submission, activation and
+purchase needs its own explicit scope. Stop on drift or any uncertain identity.
+The two configuration tables above are the exact inputs. Presence reflects
+9A/9B observations, not a fresh 9C secret audit.
 
-1. **Record the starting inventory.** Reopen the verified app and project IDs.
-   Check active agreements, tax and payment status, account permissions, store
-   ID availability, supported NZ prices, copy and regions. Verify the two
-   saved routing settings and both transfer policies. Check previous client
-   behaviour with a new non-default offering. The local main-branch snapshot
-   uses an explicit or current offering, but that does not prove the behaviour
-   of every shipped binary. Resolve exposure risk before activation.
-2. **Apple draft.** In Coverly → In-App Purchases select Non-Consumable,
-   `coverly_ios_owned`, reference and localisation from the matrix. Double-check
-   permanent ID and type before creating. Set NZ availability and NZ$79.99,
-   check the customer price, tax category, review image and notes. Leave Family
-   Sharing off. Confirm complete metadata and propagation. Do not submit.
-   The [first non-consumable](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
-   needs a new app version for review.
-3. **Play draft.** In `nz.coverly.app` → Monetise → Products → One-time products,
-   create `coverly_owned` with the approved title, description and tax settings.
-   Add the single backwards-compatible Buy option `buy-once`, single quantity,
-   NZ$79.99 final NZ retail. No extras. Keep it draft until a distinct
-   activation decision. Confirm permanent fields against [Play setup](https://support.google.com/googleplay/android-developer/answer/1153481?hl=en).
-   A live option can be available to other builds on this listing.
-4. **Map the two RevenueCat products.** Verify the Apple API and Play service
-   credentials privately. Import or manually register each exact store ID
-   against its own app. Confirm Apple Non-Consumable and explicitly select
-   Google **Non-consumable**. Stop on an incorrect default, ambiguous match or
-   requirement to activate without authority. Never map the old Claim Pack.
-5. **Attach the entitlement.** Create `coverly_owned` once. Attach exactly those
-   two store records. Verify both app associations and no legacy, Test Store or
-   recurring product. Leave the existing entitlements unchanged.
-6. **Assemble the QA offering.** Create `owned_qa` as non-default. Add one
-   standard Lifetime package `$rc_lifetime` containing the corresponding item
-   for each platform. Confirm one unambiguous SKU per app. Preserve all current
-   audience rules. Defer `owned_v1` until a separate release decision.
-7. **Read back and stop.** Compare IDs, app registrations, type, purchase
-   option, availability, final prices, entitlement members, package and
-   default offering with the baseline. Capture redacted statuses only. Record
-   any unresolved store propagation or activation dependency. No live testing,
-   submissions, signing, deployment or backend configuration is implied.
+1. **Owner and operator — freeze the boundary.** Confirm existing internal and
+   review users, old binaries, release-specific environment, store accounts,
+   private credentials, EAS identity, queued retries, app links and update routes.
+   Keep the 9B filters. Production v21 cannot enforce the new environment or
+   ownership contract independently. Require a separately reviewed production
+   guard and reviewer plan before broadening exposure. [App Review uses sandbox](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases).
+   A production-bound reviewer cannot rely on the QA-only sandbox webhook or
+   production receipt verification. Design isolated review access and verify it
+   separately. Never relax production checks or route sandbox data to production.
+2. **Owner — prepare identities before granting access.** Use separate fresh,
+   non-admin QA Supabase accounts with verified login, no overrides, no purchases
+   and a known Free baseline. Reserve another clean account for switching. Pair
+   each with a clean NZ sandbox Apple account or a dedicated NZ Play account
+   on an isolated device. Do not share store receipts or production logins.
+   Review [Sandbox Testing Access](https://www.revenuecat.com/docs/projects/sandbox-access)
+   impact on existing testers and reviewers before approving Allowed App User IDs
+   only. Allowlist the signed-in QA UUIDs privately, including any separately
+   approved reviewer identity. Verify denied IDs and avoid anonymous purchase
+   attribution. Keep the sandbox restore override. The allowlist cannot prevent
+   real Play charges or every alias.
+3. **Operator — check QA and prepare local guards.** Reconfirm QA Edge versions,
+   [four missing entries](#supabase-qa-only), legacy mappings, authentication,
+   pending event effects and independent rollback. After approval apply only
+   those four entries to QA, then validate authorised synthetic QA requests,
+   replay protection and both receipt directions without touching production.
+   Check downstream access and history, not just HTTP success.
+4. **Operator with owner approval — isolate notifications.** Review each
+   shared-app change separately using the [notification details](#notification-and-distribution-details)
+   below. Require sandbox attribution, preserve existing tracking settings and
+   verify delivery with approved QA fixtures. Stop if routing could affect
+   live customers. Leave production Apple URLs and shared Play integration
+   changes deferred until explicitly approved and isolated.
+5. **Operator — bind preview only.** Apply and privately verify every
+   [preview input](#eas-and-mobile) after routing checks. Preserve the literal
+   dollar sign. Add a guarded store-distribution QA profile using the preview
+   environment, iOS store archive and Android app bundle. Map only that explicit
+   profile to preview in the pre-install hook. Reject production targets,
+   incorrect products, package or offering and unknown profiles. Test profile
+   resolution, signing, isolated updates, deep links and release hooks. Leave
+   production, internal preview and global submission defaults unchanged.
+6. **Owner plus operator — control distribution.** Obtain separate build and
+   upload approval. Use internal-only TestFlight and a private Play internal
+   track. Require Play licence testing **and** internal opt-in for the installing
+   account. Check exact installed build, QA user, SDK identity, store and NZ
+   storefront before opening checkout. Use the checklist below for prerequisites.
+7. **Stop for activation and transaction decisions.** Capture genuine Apple
+   metadata from an authorised build and confirm sandbox propagation. Do not
+   submit for review. A Play draft cannot prove native lookup. Require a separate
+   go/no-go on the shared listing before any activation, even for internal use.
+   If exposure cannot be bounded, leave Play in Draft and reassess isolation.
+   Only under separate transaction authority verify returned IDs, both device
+   prices, test instrument, delivery, recovery, duplicate prevention, account
+   switching, restore, refund and absence of production effects. The owner
+   operates authenticated devices and purchase sheets.
 
-### Later prerequisites before native checkout
+### Notification and distribution details
 
 The following work needs separate approval. Confirm the EAS UUID, signing,
 resolved variables, update isolation, production protection and old-client
 behaviour. Record previous settings for rollback. Keep all credentials, real
 UUIDs, receipts and unredacted logs out of Git.
 
-1. **Owner — isolate testers.** Decide on the UUID allowlist after checking
-   existing testers and App Review. Use fresh ordinary QA accounts, dedicated NZ
-   store accounts and clean devices. Avoid production logins, cached receipts
-   and shared family accounts. Follow Apple's [sandbox setup](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/overview-of-testing-in-sandbox/).
-   Select only intended Play licence testers and separately select internal
-   testers. Verify the downloading account is the paying account. Leave
-   real-payment testing off.
-2. **Store notifications — separate upstream from downstream.** Use the
+- **Accounts.** Follow Apple's [sandbox setup](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/overview-of-testing-in-sandbox/).
+  Use an NZ Sandbox Apple Account for controlled scenarios, distinct from the
+  TestFlight invitation identity. Verify the active sandbox login on device.
+  Play requires explicit licence tester selection and internal track access.
+  Confirm the downloading and paying account match and real payments are off.
+- **Store notifications.** Use the
    registered app's private [RevenueCat Apple notification URL](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications)
    with V2 in Apple's sandbox field first. The same RevenueCat app endpoint is
    intended for both fields later, with separate production approval.
@@ -572,7 +671,7 @@ UUIDs, receipts and unredacted logs out of Git.
    payloads straight to the Supabase RevenueCat handler. Keep automatic
    tracking of unknown purchases unchanged. Verify store → RevenueCat →
    QA separately. Never send a test to the production URL.
-3. **QA server then mobile.** After explicit approval, enter missing QA
+- **QA server and mobile checks.** After explicit approval, enter missing QA
    settings privately and validate the existing key, bearer and legacy lists.
    First test wrong app, environment, stale data, unauthorised requests,
    missing identity and duplicate events with isolated fixtures. Then verify
@@ -581,7 +680,7 @@ UUIDs, receipts and unredacted logs out of Git.
    after routing is safe. Use `pnpm --filter @workspace/mobile run verify:env`
    with the intended environment, test the EAS hook and rerun the focused
    suites below. Check missing, malformed and cross-environment inputs.
-4. **Build and distribute only under new authority.** Implement and review the
+- **Distribution.** Implement and review the
    QA profile change separately. Confirm current [Apple upload requirements](https://developer.apple.com/support/upcoming-requirements/)
    and [Google billing deadlines](https://developer.android.com/google/play/billing/deprecation-faq)
    against resolved binaries, target API, signing certificates, links, channels
@@ -590,12 +689,8 @@ UUIDs, receipts and unredacted logs out of Git.
    release paused until the correct QA AAB and tester list are ready. Approve
    track changes explicitly. Verify installed build, backend and account before
    opening any purchase sheet. Stop if Play presents a real payment instrument.
-5. **Execute the checklist under test authority.** Use one tester/device at
-    a time, then cross-device and account-switch scenarios. Use the exact
-    release-intended products. Block wider access until both platforms prove
-    delivery, revocation, restoration and absence of production effects.
-    Resolve reviewer access, production transfer policy, commercial disclosures
-    and Batch 10 fair-use terms before seeking release approval.
+- **Transactions.** Test one account and device at a time before switching.
+  Block release pending both platforms, reviewer routing and Batch 10 terms.
 
 ## Native acceptance checklist
 
@@ -696,15 +791,12 @@ Any rollback write needs its own approval.
   Synthetic release-hook checks accepted the proposed IDs and a shared-ID
   alternative. They rejected Claim Pack, a missing package, missing offering
   and an unknown QA profile. This is fixture coverage only.
-- **Codex can do now** — read-only inventory, review, fixture tests and
-  documentation. After separate approval Codex can prepare the profile and
-  hook patch, rerun tests, guide the forms, check names and inspect redacted
-  sandbox evidence. No product creation, configuration, distribution, payment
-  or production write is authorised here.
-- **Owner actions** — choose architecture and permanent IDs, accept agreements,
-  confirm regions and pricing, control access and secrets, approve shared
-  routing and testing changes, operate test devices and store sheets, and
-  decide on review access, support, legacy retirement and release timing.
+- **9C completed.** See the [current record](#batch-9c-verified-configuration).
+  Further changes need separate approval. Codex can prepare guarded profiles,
+  run fixtures, check configuration and inspect redacted test evidence.
+- **Owner actions** — control access, secrets, tester accounts and store sheets,
+  handle agreements and approve any shared routing, testing, activation,
+  distribution and release decisions.
 - **Done looks like** — both native products behave as durable one-time
   purchases, no production effects, restores and refunds proven, older apps
   and legitimate purchases protected, and every exception resolved in writing.

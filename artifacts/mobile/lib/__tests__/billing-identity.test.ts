@@ -18,18 +18,18 @@ function harness(overrides: Record<string, string | undefined> = {}, platform = 
     EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID: "fixture.ios",
     EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID: "fixture_android",
     EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID: "$rc_lifetime",
-    EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "qa",
+    EXPO_PUBLIC_REVENUECAT_OFFERING_ID: "owned_qa",
     EXPO_PUBLIC_BILLING_GATES_ENABLED: "true",
     ...overrides,
   };
   const pkg = {
-    identifier: "$rc_lifetime", packageType: "LIFETIME", offeringIdentifier: "qa",
+    identifier: "$rc_lifetime", packageType: "LIFETIME", offeringIdentifier: "owned_qa",
     product: { identifier: platform === "ios" ? "fixture.ios" : "fixture_android",
       price: 41.35, priceString: "41,35 €", subscriptionPeriod: null,
       productCategory: "NON_SUBSCRIPTION", productType: "NON_CONSUMABLE" },
   };
-  const offering = { identifier: "qa", availablePackages: [pkg] };
-  const catalog = { all: { qa: offering }, current: { ...offering, identifier: "unrelated" } };
+  const offering = { identifier: "owned_qa", availablePackages: [pkg] };
+  const catalog = { all: { owned_qa: offering }, current: { ...offering, identifier: "unrelated" } };
   const product = pkg as unknown as Parameters<Billing["buyPackage"]>[0];
   const events: string[] = [];
   let release!: () => void;
@@ -126,6 +126,21 @@ test("durable SDK restore works without configured owned entitlement or active s
 });
 
 for (const platform of ["ios", "android"]) {
+  test(platform + " accepts the approved QA Lifetime package and rechecks its origin at checkout", async () => {
+    const h = harness({ EXPO_PUBLIC_APP_ENV: "qa",
+      EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID: "coverly_ios_owned",
+      EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID: "coverly_owned" }, platform);
+    h.pkg.product.identifier = platform === "ios" ? "coverly_ios_owned" : "coverly_owned";
+    await h.billing.configureBilling("A");
+    assert.equal((await h.billing.loadOffering("A")).ok, true);
+    h.release();
+    h.catalog.all.owned_qa.identifier = h.pkg.offeringIdentifier = "owned_v1";
+    assert.equal((await h.billing.buyPackage(h.product, "A", () => true)).ok, false);
+    assert.ok(!h.events.includes("purchase:A"));
+    h.catalog.all.owned_qa.identifier = h.pkg.offeringIdentifier = "owned_qa";
+    assert.equal((await h.billing.loadOffering("A")).ok, true);
+    assert.equal((await h.billing.buyPackage(h.product, "A", () => true)).ok, true);
+  });
   test(platform + " requires its own explicit product, offering and package while restore stays usable", async () => {
     const key = "EXPO_PUBLIC_REVENUECAT_OWNED_" + platform.toUpperCase() + "_PRODUCT_ID";
     for (const overrides of [
@@ -165,13 +180,46 @@ for (const platform of ["ios", "android"]) {
   });
 }
 
+test("preview rejects even a matching alternative catalog and never falls back to current", async () => {
+  for (const id of [undefined, "", " ", "owned_v1", "Default", "claim_pack", "owned_QA", "owned_qa ", "other", "owned_qa"]) {
+    const h = harness({ EXPO_PUBLIC_REVENUECAT_OFFERING_ID: id });
+    h.catalog.current.identifier = h.pkg.offeringIdentifier = id || "Default";
+    // The requested QA entry is absent. Every alternative would otherwise match.
+    h.sdk.default.getOfferings = async () => ({
+      all: (id && id !== "owned_qa" ? { [id]: h.catalog.current } : {}) as typeof h.catalog.all,
+      current: h.catalog.current,
+    });
+    await h.billing.configureBilling("A");
+    h.release();
+    assert.equal((await h.billing.loadOffering("A")).ok, false);
+    assert.equal((await h.billing.buyPackage(h.product, "A", () => true)).ok, false);
+    assert.equal((await h.billing.restoreBilling("A")).ok, true);
+    assert.ok(!h.events.includes("purchase:A"));
+  }
+});
+
+test("production refuses QA even when returned as current, preserving legacy current lookup", async () => {
+  for (const id of [undefined, "", "owned_qa"]) {
+    const h = harness({ EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_REVENUECAT_ENV: "production",
+      EXPO_PUBLIC_REVENUECAT_OFFERING_ID: id });
+    h.catalog.current.identifier = "owned_qa";
+    await h.billing.configureBilling("A");
+    h.release();
+    assert.equal((await h.billing.loadOffering("A")).ok, false);
+    assert.equal((await h.billing.buyPackage(h.product, "A", () => true)).ok, false);
+    assert.equal((await h.billing.restoreBilling("A")).ok, true);
+    h.catalog.current.identifier = h.pkg.offeringIdentifier = "Default";
+    assert.equal((await h.billing.loadOffering("A")).ok, !id);
+  }
+});
+
 test("offering ID, SDK attribution, Lifetime shape and package uniqueness must all agree", async () => {
   for (const mutate of [
-    (h: ReturnType<typeof harness>) => { h.catalog.all.qa.identifier = "other"; },
+    (h: ReturnType<typeof harness>) => { h.catalog.all.owned_qa.identifier = "other"; },
     (h: ReturnType<typeof harness>) => { h.pkg.offeringIdentifier = "other"; },
     (h: ReturnType<typeof harness>) => { h.pkg.product.productType = "CONSUMABLE"; },
     (h: ReturnType<typeof harness>) => { h.pkg.packageType = "MONTHLY"; },
-    (h: ReturnType<typeof harness>) => { h.catalog.all.qa.availablePackages.push(h.pkg); },
+    (h: ReturnType<typeof harness>) => { h.catalog.all.owned_qa.availablePackages.push(h.pkg); },
   ]) {
     const h = harness();
     mutate(h);

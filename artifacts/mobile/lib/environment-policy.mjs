@@ -94,6 +94,10 @@ export function validPackageId(id) {
 
 /** @param {string} environment @param {string | undefined} id */
 export function validOfferingId(environment, id) {
+  if (environment === "preview" || environment === "qa") return id === "owned_qa";
+  if (environment !== "production" && environment !== "development") return false;
+  // Legacy production may request the current offering. Validate its actual ID too.
   if (id === undefined || id === "") return environment === "production";
-  return /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(id);
+  return typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(id) &&
+    (environment !== "production" || id.toLowerCase() !== "owned_qa");
 }
