@@ -1,12 +1,81 @@
 # Coverly Owned — store configuration and native acceptance
 
+## Batch 9D operational QA readiness
+
+**29 December 2026 NZDT** · [Batch 9C commit](https://github.com/TheDeclinex/coverly-expo-app/commit/b19638ac4313b5938a16e2e42b5d9f4308774d74)
+· **Configuration verified. Native purchase acceptance pending.**
+
+Use this record, the [configuration contract](#configuration-contract) and
+[remaining sequence](#batch-9d-execution-sequence) before any device work.
+9A–9C are dated snapshots. No production database access, migration, function
+deployment, credential replacement, account change, store edit, build,
+submission, entitlement grant, purchase, refund or restore took place in 9D.
+
+### Verified changes and limits
+
+| Surface | Evidence | Limit |
+| --- | --- | --- |
+| Supabase QA `vcddtypptyktdcfnkkia` | Coverly QA healthy. Active webhook v10 and reconciliation v1, all deployed sources matched after line-ending normalisation. The [parser](../supabase/functions/_shared/revenuecat-reconciliation.ts) requires lowercase environment, project ID and nonempty comma-separated lists. Both handlers use their own Supabase runtime bindings. | The repository CLI link still points at production. Never use it for QA. |
+| QA settings | Rechecked absence, then set exactly the four [QA entries](#supabase-qa-only) with pinned npx Supabase CLI 2.114.0 from an unlinked directory and explicit QA ref. Readback matched all four expected values by digest. Previous names and fingerprints unchanged. | No credential or legacy list values inspected. A configured webhook can now process inbound traffic, including possible retries. No replay requested. |
+| QA startup | Both endpoints returned the expected 405 on GET and 401 on unauthenticated empty-object POST. No change to aggregate event or ownership counts. No unresolved processing, failed or pending rows observed. | Proves configuration parsing, client initialisation and rejection. Does not prove the RevenueCat server key, exact sender authorisation, authenticated lookup, legacy list contents, upstream retry queue or successful database writes. |
+| RevenueCat | Reconfirmed project, both registered apps, exact products, non-consumable types, two-member entitlement and standard Lifetime mapping in the [9C matrix](#configuration-matrix). Apple still reported Missing Metadata and Play Draft. Production only and Sandbox only webhook filters intact. Separate sandbox Keep with original App User ID, production Transfer to new App User ID and Anybody sandbox access unchanged. | Shared project and non-default offerings are visible across environments. No `owned_v1`, targeting, restore, webhook, access or tracking change. |
+| Expo | Project details confirmed `@coverly/coverly` UUID `e5e80314-7ccd-4981-97c4-5be844c2967a`. Created the three Owned variables, updated the distinct preview offering row and verified all four under **Project / preview** after reload. Development and production offering rows were separate. | No account-wide or production edit. The dashboard was authenticated. EAS CLI was signed out. Check the build operator's login before building. |
+| Preview identity | Privately matched the HTTPS QA origin and ref, publishable key against Supabase QA, both public SDK keys against their registered apps, both legacy entitlement names, preview, sandbox and enabled gates. Existing SDK rows also cover development. No SDK values changed. | Dashboard and local resolution checks only. Inspect the first signed binary before authorising checkout. |
+
+### Apple verification completed on 29 December 2026 NZDT
+
+- Coverly Limited's Paid Apps Agreement was **Active** through 25 June 2027.
+  App Store Connect confirmed Coverly (6784164282), explicit `nz.coverly.app`.
+  Apple Developer showed In-App Purchase enabled. Both production and sandbox
+  server notification destinations displayed **Set Up URL**.
+- [Coverly Owned](https://appstoreconnect.apple.com/apps/6784164282/distribution/iaps/6853336566)
+  is a non-consumable, `coverly_ios_owned`, **Prepare for Submission**,
+  NZ only (one selected storefront), current New Zealand price **NZ$79.99**.
+  English (Australia) shows **Coverly Owned** and “Pay once. Up to 5 properties
+  and Claim Packs.” The optional image and review screenshot are empty.
+  [Apple's metadata reference](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information/)
+  identifies the screenshot as review material. Plan a real paywall screenshot
+  before submission. No documented screenshot prerequisite was found for
+  [sandbox retrieval](https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox).
+  Verify propagation, NZ storefront, signed app identity and StoreKit retrieval
+  on device. The draft status alone cannot establish product availability.
+- Latest completed upload 1.0.2 (26), expired. Internal **Team (Expo)** has
+  one tester, zero builds and **Automatic for Xcode Builds**. External **Close
+  Friends Testers** has four testers, zero builds and no automatic assignment
+  setting shown. Treat any upload as a distribution risk until reviewed.
+- Apple listed both App Store provisioning profiles as **Invalid** despite
+  a current distribution certificate. The July profile lists the correct App ID,
+  In-App Purchase, Associated Domains and Push Notifications. Resolve signing
+  separately before any archive. No credentials or Apple settings changed.
+
+### Local verification in 9D
+
+All **827 local tests** passed with zero skips. Node ran 668 mobile and 159
+backend tests, including in-memory PGlite. The [new hook tests](../artifacts/mobile/lib/__tests__/qa-store-profiles.test.ts)
+exercise real scripts with synthetic cloud inputs, changed JSON copies,
+profile and platform mismatches, production crossover, invalid products and
+package, missing flags, OTA and submission settings. Existing suites cover
+receipt isolation, stale and duplicate events, legacy grants, checkout guards,
+account changes and recovery. Mobile TypeScript passed. Cached Deno 2.9.6
+checked both billing entry points and their imports with configuration discovery
+disabled. Node ran the backend tests. Expo public config and the installed
+EAS CLI 21.5.0 schema resolver passed offline. Git whitespace passed. The
+unrelated 9C mockup React type conflicts remain outside this check.
+
+The [profiles and exact future commands](mobile-build-readiness.md#qa-store-builds)
+use the existing shared IDs. No update runtime, project update URL, channel,
+profile inheritance, QA submit configuration or automatic submission was added.
+Remote auto-increment shares counters across builds. Protect signing, release
+queues, tester invitations and deep links separately. The pre-install hook
+cannot prevent someone manually uploading or promoting an existing binary.
+
 ## Batch 9C verified configuration
 
 **29 December 2026 NZDT** · [9B commit](https://github.com/TheDeclinex/coverly-expo-app/commit/1edf3c9beafff5a6f5e1a607eaa24be190ed949b) · **Drafts created. Native checkout untested.**
 
-Use this record for current status. The 9A and 9B snapshots below are historical.
-Keep sales, activation, submission, builds, tester changes and backend configuration
-on hold. See [approved copy](#commercial-configuration), [configuration names](#configuration-contract)
+The verified store records below remain the catalog baseline. Use the 9D
+record above for infrastructure progress and testing gates.
+See [approved copy](#commercial-configuration), [configuration names](#configuration-contract)
 and the [next sequence](#batch-9d-execution-sequence).
 
 ### Configuration matrix
@@ -248,7 +317,7 @@ Play track membership and licence testing remain independent requirements.
 ## Evidence and limits
 
 **Historical Batch 9A snapshot, 28 December 2026.** For current settings and
-approvals use the Batch 9C record above. Keep [signup notifications](admin-signup-notifications.md)
+approvals use the Batch 9D record above. Keep [signup notifications](admin-signup-notifications.md)
 deferred. No application migration is needed.
 
 The following observations came from authenticated service settings, the QA-only
@@ -448,11 +517,10 @@ branch cannot prove what those binaries do with an additional offering.
 | Play internal track | Use a signed, QA-bound AAB with the correct upload key and Play App Signing, unique higher version code, narrowly scoped active track and opted-in licence accounts. Check the installed version. [Play serves the highest eligible version](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en). Never promote this binary. |
 | Public production | Store-distribution production profile, remote versioning, auto-increment and production backend. Current `submit.production.android.track` is `internal`. Upload destination cannot change the compiled backend. Never use this profile for QA. |
 
-The [EAS hook](../artifacts/mobile/scripts/verify-release-env.mjs) accepts only
-`preview` and `production`, matched to the app environment. The least disruptive
-future change is a dedicated store-distribution QA profile using the preview
-environment, with a narrow hook mapping and rejection tests for any mismatch.
-Require separate approval for that change. Keep existing profiles intact. Check
+The [EAS hook](../artifacts/mobile/scripts/verify-release-env.mjs) also accepts
+`qa-testflight` on iOS and `qa-play-internal` on Android, both bound to preview.
+The [profile guide](mobile-build-readiness.md#qa-store-builds) covers the
+build commands, remote counters and distribution safeguards. Check
 the [EAS distribution rules](https://docs.expo.dev/eas/json/), [TestFlight workflow](https://docs.expo.dev/submit/testflight/)
 and [variant constraints](https://docs.expo.dev/build-reference/variants/).
 Use separate devices or clean OS profiles, guard the shared `coverly` scheme and
@@ -524,13 +592,10 @@ Do not promise unlimited processing or perpetual hosting.
 
 ### EAS and mobile
 
-The [cloud inventory](https://expo.dev/accounts/coverly/projects/coverly/environment-variables)
-was checked by name across environments and scopes. Presence does not confirm
-values. All rows use full names below. Use separate EAS environment bindings.
-Sharing a RevenueCat registration in A or C means the same platform public key
-may be required. This is an explicit exception to the isolated-variant
-recommendation in [mobile build readiness](mobile-build-readiness.md) and
-requires a decision before use. Never share Supabase credentials between projects.
+The [project inventory](https://expo.dev/accounts/coverly/projects/coverly/environment-variables)
+was verified in 9D for preview. Production presence is historical, with no
+claim about production values. Option C shares store registrations. The SDK
+keys for preview match them. Never share Supabase keys across projects.
 
 | Name | Observed | Intended preview / future release |
 | --- | --- | --- |
@@ -544,10 +609,10 @@ requires a decision before use. Never share Supabase credentials between project
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | Both | Play public SDK key for selected registration |
 | `EXPO_PUBLIC_REVENUECAT_PLUS_ENTITLEMENT_ID` | Both | `Coverly Plus` |
 | `EXPO_PUBLIC_REVENUECAT_FAMILY_ENTITLEMENT_ID` | Both | `Coverly Family` |
-| `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` | Both | `owned_qa` / later `owned_v1`. Check existing use before replacement. |
-| `EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID` | **Absent** | `coverly_ios_owned` |
-| `EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID` | **Absent** | `coverly_owned` |
-| `EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID` | **Absent** | `$rc_lifetime` |
+| `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` | Separate preview updated | `owned_qa` / later `owned_v1`. Production untouched. |
+| `EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID` | Created, preview only | `coverly_ios_owned` |
+| `EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID` | Created, preview only | `coverly_owned` |
+| `EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID` | Created, preview only | `$rc_lifetime` |
 | `EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL` | Both | Confirm live NZ legal pages and fair-use disclosures before wider testing |
 
 Both platform keys and both product IDs are required by the release hook even
@@ -562,10 +627,10 @@ will fail the platform key checks.
 
 | Server name | QA presence | Required configuration |
 | --- | --- | --- |
-| `REVENUECAT_EXPECTED_ENVIRONMENT` | **Absent** | `sandbox` in lowercase |
-| `REVENUECAT_PROJECT_ID` | **Absent** | `proj860e69f4` for shared project |
-| `REVENUECAT_ALLOWED_APP_IDS` | **Absent** | `app81a92db8bd,app9e904fc1b1` |
-| `REVENUECAT_OWNED_PRODUCT_IDS` | **Absent** | `coverly_ios_owned,coverly_owned` |
+| `REVENUECAT_EXPECTED_ENVIRONMENT` | Set and verified | `sandbox` in lowercase |
+| `REVENUECAT_PROJECT_ID` | Set and verified | `proj860e69f4` for shared project |
+| `REVENUECAT_ALLOWED_APP_IDS` | Set and verified | `app81a92db8bd,app9e904fc1b1` |
+| `REVENUECAT_OWNED_PRODUCT_IDS` | Set and verified | `coverly_ios_owned,coverly_owned` |
 | `REVENUECAT_SECRET_API_KEY` | Present | Verify server-only v1 read capability and project scope privately |
 | `REVENUECAT_WEBHOOK_AUTHORIZATION` | Present | Independent QA secret. Configure the matching full Bearer header privately in RevenueCat. The handler adds the prefix for comparison. |
 | `REVENUECAT_WEBHOOK_SIGNING_SECRET` | Absent, optional | Leave unset unless a compatible timestamped HMAC sender exists. Both checks apply if both are set. |
@@ -582,115 +647,145 @@ or an isolated unlinked workspace with explicit QA ref. Review
 [function authentication](https://supabase.com/docs/guides/functions/auth-headers).
 Use private dashboard entry or a masked local process, with no secrets in chat,
 screenshots, command arguments, source, client files, logs or shell history.
-Verify presence and success status only. Setting the four missing names may
-activate previously failing requests. Review pending retries before doing so.
+The four entries are now active. Check for unexpected inbound traffic with
+redacted monitoring before testing. No historical replay is approved.
 
 ## Batch 9D execution sequence
 
-**Proposed only.** Each external change, build, submission, activation and
-purchase needs its own explicit scope. Stop on drift or any uncertain identity.
-The two configuration tables above are the exact inputs. Presence reflects
-9A/9B observations, not a fresh 9C secret audit.
+Configuration steps are complete. The following steps require future testing
+or distribution authority. The owner manages accounts, signing approvals,
+tester lists and devices. An operator can run the checks, prepare approved
+profiles, verify aggregate state and review sanitised results.
 
-1. **Owner and operator — freeze the boundary.** Confirm existing internal and
-   review users, old binaries, release-specific environment, store accounts,
-   private credentials, EAS identity, queued retries, app links and update routes.
-   Keep the 9B filters. Production v21 cannot enforce the new environment or
-   ownership contract independently. Require a separately reviewed production
-   guard and reviewer plan before broadening exposure. [App Review uses sandbox](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases).
-   A production-bound reviewer cannot rely on the QA-only sandbox webhook or
-   production receipt verification. Design isolated review access and verify it
-   separately. Never relax production checks or route sandbox data to production.
-2. **Owner — prepare identities before granting access.** Use separate fresh,
-   non-admin QA Supabase accounts with verified login, no overrides, no purchases
-   and a known Free baseline. Reserve another clean account for switching. Pair
-   each with a clean NZ sandbox Apple account or a dedicated NZ Play account
-   on an isolated device. Do not share store receipts or production logins.
-   Review [Sandbox Testing Access](https://www.revenuecat.com/docs/projects/sandbox-access)
-   impact on existing testers and reviewers before approving Allowed App User IDs
-   only. Allowlist the signed-in QA UUIDs privately, including any separately
-   approved reviewer identity. Verify denied IDs and avoid anonymous purchase
-   attribution. Keep the sandbox restore override. The allowlist cannot prevent
-   real Play charges or every alias.
-3. **Operator — check QA and prepare local guards.** Reconfirm QA Edge versions,
-   [four missing entries](#supabase-qa-only), legacy mappings, authentication,
-   pending event effects and independent rollback. After approval apply only
-   those four entries to QA, then validate authorised synthetic QA requests,
-   replay protection and both receipt directions without touching production.
-   Check downstream access and history, not just HTTP success.
-4. **Operator with owner approval — isolate notifications.** Review each
-   shared-app change separately using the [notification details](#notification-and-distribution-details)
-   below. Require sandbox attribution, preserve existing tracking settings and
-   verify delivery with approved QA fixtures. Stop if routing could affect
-   live customers. Leave production Apple URLs and shared Play integration
-   changes deferred until explicitly approved and isolated.
-5. **Operator — bind preview only.** Apply and privately verify every
-   [preview input](#eas-and-mobile) after routing checks. Preserve the literal
-   dollar sign. Add a guarded store-distribution QA profile using the preview
-   environment, iOS store archive and Android app bundle. Map only that explicit
-   profile to preview in the pre-install hook. Reject production targets,
-   incorrect products, package or offering and unknown profiles. Test profile
-   resolution, signing, isolated updates, deep links and release hooks. Leave
-   production, internal preview and global submission defaults unchanged.
-6. **Owner plus operator — control distribution.** Obtain separate build and
-   upload approval. Use internal-only TestFlight and a private Play internal
-   track. Require Play licence testing **and** internal opt-in for the installing
-   account. Check exact installed build, QA user, SDK identity, store and NZ
-   storefront before opening checkout. Use the checklist below for prerequisites.
-7. **Stop for activation and transaction decisions.** Capture genuine Apple
-   metadata from an authorised build and confirm sandbox propagation. Do not
-   submit for review. A Play draft cannot prove native lookup. Require a separate
-   go/no-go on the shared listing before any activation, even for internal use.
-   If exposure cannot be bounded, leave Play in Draft and reassess isolation.
-   Only under separate transaction authority verify returned IDs, both device
-   prices, test instrument, delivery, recovery, duplicate prevention, account
-   switching, restore, refund and absence of production effects. The owner
-   operates authenticated devices and purchase sheets.
+### Dedicated testers and access
+
+- Aggregate QA queries found two Auth entries, one profile with admin access,
+  no profile overrides, no ownership rows and no profile RevenueCat history.
+  No ordinary, verified Free tester was established. An Auth entry without a
+  profile is not evidence of eligibility. Never use the administrator. No emails,
+  UUIDs or customer records were exported. Prior sandbox aliases remain unknown.
+- Prepare three fresh ordinary, confirmed QA accounts. A starts Free, becomes
+  verified Owned and tests same-account restore, restart, reinstall and a second
+  device. B stays Free with a separate clean store identity for switching and
+  cross-account denial. C isolates refund and revocation after a separate
+  approved purchase. Use another clean pair for Android or each independent
+  scenario. Verify no override, legacy access, role elevation, recovery marker,
+  production session, shared receipt or family history before starting.
+- Apple showed one NZ sandbox tester on recheck. Its receipt history and
+  suitability for a clean test remain unverified.
+  Reserve a fresh NZ Sandbox Apple Account for A. The invitation Apple Account
+  and sandbox purchase account serve different purposes. Google licence testing
+  showed no selected lists and the internal track was paused. Later approve both
+  licence membership and internal opt-in, check the actual Play installer and
+  payer, and use test instruments only. Keep `buy-once` in Draft pending
+  separate shared-listing activation and exposure review.
+- Before narrowing [RevenueCat sandbox access](https://www.revenuecat.com/docs/projects/sandbox-access),
+  inventory every affected tester and review flow. Privately record the previous
+  setting and the intended UUID roster. Obtain separate approval. Pre-stage the
+  roster if possible or enter it in the same change as **Allowed App User IDs
+  only**. Save once and reload. Verify an allowed and a denied test identity.
+  Existing excluded sandbox entitlements are withdrawn and transactions still
+  record. Do not assume restoring the setting will repair history. Check reviewer
+  access before enforcement. Remove access deliberately after testing.
+- Configure the SDK with the verified QA UUID first. Keep [sandbox restore](https://www.revenuecat.com/docs/projects/restore-behavior)
+  on the original identified user. Never initiate a purchase or restore in
+  anonymous or switching state. An Apple receipt can contain multiple items.
+  Different accounts can be denied even a new purchase. Anonymous aliases may
+  still merge. Do not move receipts or retry a charge to fix ownership.
+
+### First iPhone purchase checklist
+
+1. **Before building**, obtain separate authority, resolve tester and allowlist
+   decisions, verify Apple agreement, app capability, sandbox tester, product
+   metadata and account access. Keep the product unsubmitted. Verify RevenueCat
+   server access and private webhook pairing with an approved QA-only check.
+2. **Build and distribute** the reviewed `qa-testflight` archive using the
+   [guarded steps](mobile-build-readiness.md#qa-store-builds). Verify the exact
+   build, QA login links, internal group and automatic invitations. Never use
+   a production-bound binary. Prefer a dedicated iPhone because the bundle ID
+   is shared. Protect unsynced data before replacing another installation.
+3. **Prepare the device.** Install through TestFlight. For [Apple sandbox controls](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight),
+   sign out of Media & Purchases and use the NZ Sandbox Apple Account in
+   Settings → Developer. This can affect access to purchased content. Keep
+   personal and tester identities separate. TestFlight transactions use sandbox.
+4. **Before payment**, sign in as A. Verify ordinary Free, correct QA backend,
+   identified SDK user, successful authenticated reconciliation and no override.
+   Open the purchase screen from Account. Require `owned_qa`, `$rc_lifetime`, `coverly_ios_owned`,
+   one-time price NZ$79.99 and a sandbox sheet. Stop on any discrepancy, real
+   payment request or uncertain identity. A genuine paywall image can provide
+   Apple review evidence later.
+5. **Only with transaction approval**, buy once. Check sandbox attribution,
+   canonical verification, access after restart and a single non-expiring
+   ownership projection. Check event processing separately. If unverified,
+   retry verification, never payment. Test same-user restore, reinstall,
+   account separation and later revocation under separate test authority.
+   Never query production customer data as part of this checklist.
 
 ### Notification and distribution details
 
-The following work needs separate approval. Confirm the EAS UUID, signing,
-resolved variables, update isolation, production protection and old-client
-behaviour. Record previous settings for rollback. Keep all credentials, real
-UUIDs, receipts and unredacted logs out of Git.
+The first controlled iOS purchase can be checked through the identified SDK
+and authenticated [reconciliation](../supabase/functions/_shared/revenuecat-reconciliation.ts)
+without changing shared server notifications. The server obtains the caller
+from Supabase Auth and fetches RevenueCat v1 for that UUID. Require a fresh
+response, the expected entitlement and product, one matching purchase date,
+sandbox attribution, valid expiry and no refund. An SDK success or a webhook
+HTTP response alone is insufficient. Failure to see the matching transaction
+must leave access unverified. Notification delivery and unattended revocation
+need separate proof.
 
-- **Accounts.** Follow Apple's [sandbox setup](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/overview-of-testing-in-sandbox/).
-  Use an NZ Sandbox Apple Account for controlled scenarios, distinct from the
-  TestFlight invitation identity. Verify the active sandbox login on device.
-  Play requires explicit licence tester selection and internal track access.
-  Confirm the downloading and paying account match and real payments are off.
-- **Store notifications.** Use the
-   registered app's private [RevenueCat Apple notification URL](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications)
-   with V2 in Apple's sandbox field first. The same RevenueCat app endpoint is
-   intended for both fields later, with separate production approval.
-   [Apple falls back to the production URL](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/enter-server-urls-for-app-store-server-notifications)
-   when sandbox is blank. For [Google](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)
-   verify Pub/Sub permissions on the intended topic, connect RevenueCat,
-   enable RTDN with subscriptions, voids **and all one-time products** and
-   confirm delivery. Treat this as a shared-app change. Do not forward store
-   payloads straight to the Supabase RevenueCat handler. Keep automatic
-   tracking of unknown purchases unchanged. Verify store → RevenueCat →
-   QA separately. Never send a test to the production URL.
-- **QA server and mobile checks.** After explicit approval, enter missing QA
-   settings privately and validate the existing key, bearer and legacy lists.
-   First test wrong app, environment, stale data, unauthorised requests,
-   missing identity and duplicate events with isolated fixtures. Then verify
-   approved QA-only requests and downstream delivery. Do not infer success from
-   a webhook transport response alone. Apply only the preview mobile values
-   after routing is safe. Use `pnpm --filter @workspace/mobile run verify:env`
-   with the intended environment, test the EAS hook and rerun the focused
-   suites below. Check missing, malformed and cross-environment inputs.
-- **Distribution.** Implement and review the
-   QA profile change separately. Confirm current [Apple upload requirements](https://developer.apple.com/support/upcoming-requirements/)
-   and [Google billing deadlines](https://developer.android.com/google/play/billing/deprecation-faq)
-   against resolved binaries, target API, signing certificates, links, channels
-   and tester access. At audit, [Apple required Xcode 26 and iOS SDK 26 or newer](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/).
-   Play lists 31 August 2027 as the standard release deadline for Billing 8. Check automatic TestFlight invites. Keep the old Play
-   release paused until the correct QA AAB and tester list are ready. Approve
-   track changes explicitly. Verify installed build, backend and account before
-   opening any purchase sheet. Stop if Play presents a real payment instrument.
-- **Transactions.** Test one account and device at a time before switching.
-  Block release pending both platforms, reviewer routing and Batch 10 terms.
+- [Apple V2 notifications](https://www.revenuecat.com/docs/platform-resources/server-notifications/apple-server-notifications)
+  are a release requirement for reliable one-time refund handling. In 9D,
+  RevenueCat showed valid Apple credential indicators and automatic tracking
+  of new purchases from server notifications unchecked. This does not prove
+  a valid Supabase-to-RevenueCat API credential or webhook delivery. The 9D
+  recheck confirmed neither URL set. Before release, use RevenueCat's
+  registered Apple endpoint for sandbox first and separately approve production.
+  [Sandbox falls back to the production URL](https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/enter-server-urls-for-app-store-server-notifications)
+  when its own field is empty. Verify refunds, reversals and applicable access
+  revocations by refreshing canonical state. Without notifications a refund
+  may remain invisible until the next SDK sync.
+- For [Play RTDN](https://www.revenuecat.com/docs/platform-resources/server-notifications/google-server-notifications)
+  the 9D recheck found notifications disabled, no licence-test routing
+  and RevenueCat disconnected. The Play service credential indicator was valid.
+  Before Android release
+  verify Play service permissions, topic publisher and RevenueCat subscriber,
+  and include subscriptions, voids and all one-time products. Exercise
+  [purchase, cancellation and voided-purchase notifications](https://developer.android.com/google/play/billing/rtdn-reference)
+  and confirm acknowledgement without consumption. No shared ingestion change
+  in this batch. Preserve identified SDK attribution for new purchases.
+- In both cases the route is store → RevenueCat → filtered webhook → canonical
+  lookup. Confirm [non-renewing purchase, cancellation and refund reversal](https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields)
+  events where supported. Confirm duplication, delay, transfer, stale response
+  and revocation handling. Do not send store payloads directly to Supabase.
+  Production v21 lacks independent environment enforcement. Require a reviewed
+  replacement before release. Never loosen a filter to deliver a test event.
+
+### Apple review is separate from TestFlight
+
+[Apple evaluates purchases in sandbox](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases).
+A production-only receipt verifier cannot grant those transactions. Preserve
+the normal production path and provide a separately isolated, auditable review
+tenant. This requires new backend and app work before submission.
+
+1. Provision a dedicated ordinary reviewer account with private login shared
+   only via App Review Information. Bind the authenticated subject to a
+   time-limited, server-managed review assignment. No email rules, embedded
+   credentials, client flags, arbitrary environment parameters or automatic
+   fallback on rejected production receipts.
+2. Authorise a separate review session on the server after verifying the
+   principal. Keep reviewer inventory, SDK identity, receipt lookup and access
+   projection in a separate namespace. Route sandbox events only for a known
+   review identity to that verifier. Reject production receipts there and
+   sandbox receipts for ordinary customers. Do not let an absent or sandbox
+   receipt replace or revoke verified production ownership. A review identity
+   must never grant live ownership or bypass normal purchase eligibility.
+3. Support ordinary purchase, restore and recovery in the submission binary
+   against that scoped session. Approve the reviewer UUID in RevenueCat if
+   restricted. Verify a fresh and repeat review, denied cross-account access
+   and safe expiry. Disclose the workflow, demo credentials, NZ restriction
+   and exact navigation in [review notes](https://developer.apple.com/app-store/review/guidelines/).
+   Recheck availability from Apple's review environment. Submit the first IAP
+   alongside the new version only under release approval.
 
 ## Native acceptance checklist
 
@@ -792,8 +887,8 @@ Any rollback write needs its own approval.
   alternative. They rejected Claim Pack, a missing package, missing offering
   and an unknown QA profile. This is fixture coverage only.
 - **9C completed.** See the [current record](#batch-9c-verified-configuration).
-  Further changes need separate approval. Codex can prepare guarded profiles,
-  run fixtures, check configuration and inspect redacted test evidence.
+  See [9D readiness](#batch-9d-operational-qa-readiness) for the later checks.
+  Builds, access changes and transactions need separate authority.
 - **Owner actions** — control access, secrets, tester accounts and store sheets,
   handle agreements and approve any shared routing, testing, activation,
   distribution and release decisions.

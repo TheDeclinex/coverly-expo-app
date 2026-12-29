@@ -1,8 +1,7 @@
 # Coverly Mobile Build Readiness
 
-Ownership checks updated 28 December 2026. Batch 7 is local source only.
-The build and submission examples below are for a separately approved release.
-Do not use a production profile to test ownership in QA.
+Updated 29 December 2026. QA store profiles are ready for review. No build or
+submission has run. Production release examples are separate from QA.
 
 This checklist is for preparing Coverly Expo builds for Android internal testing and iOS TestFlight. It assumes app functionality, Supabase schema, Edge Functions, billing, claim-pack logic, and final branding are handled separately.
 
@@ -18,12 +17,12 @@ This checklist is for preparing Coverly Expo builds for Android internal testing
 - Current placeholder icon path: `assets/images/icon.png`
 - Current placeholder splash path: `assets/images/icon.png`
 
-## Batch 7 environment checks and native identity
+## Environment checks and native identity
 
 The mobile package runs `scripts/verify-release-env.mjs --eas` in
 `eas-build-pre-install`. The script is dependency-free and checks
 `EAS_BUILD_PROFILE` independently of the supplied application settings. See the [EAS build hooks](https://docs.expo.dev/build-reference/npm-hooks/).
-The existing preview and production profiles are supported. Unknown or missing EAS
+Only the four profiles below are supported. Unknown or missing EAS
 profiles fail. The local verifier uses the process environment, so supply the
 intended variables before invoking it. It does not fetch cloud settings.
 
@@ -38,24 +37,67 @@ hosted QA or a loopback origin (localhost, 127.0.0.1, [::1] or Android emulator
 Use a public publishable key or a matching legacy anon JWT. Opaque key format
 checks cannot establish project membership. Verify the real key pairing separately.
 
-The native identifiers above, scheme, public links, signing and EAS project
-are still shared. A preview install can replace or conflict with the public app,
-route links to the wrong install or share store customer associations. The safest
-approach is a separately approved QA variant with distinct app IDs, scheme, link
-routing, signing, EAS project and update channel, QA store registrations and
-separate RevenueCat apps/project. Confirm whether dedicated store test records
-can be supported. For any later same-ID acceptance test use dedicated devices,
-fresh QA identities, isolated offering and verified sandbox receipts and webhook
-routing. Stop if production data, updates or real charges are possible.
-The existing preview APK is not a Play testing-track AAB. Remote EAS variables,
-built artefacts, signing and real hook execution remain unverified.
+Option C keeps the existing application IDs, project, scheme and public links.
+A QA install may replace the public app or inherit cached login state. Use
+dedicated devices and QA users. Verify login, email and reset links reach the
+intended installation. No real store behaviour has been verified.
+
+## QA store builds
+
+**Batch 9D, 29 December 2026.** Use these commands only after separate build
+approval, from `artifacts/mobile` in the reviewed checkout. They start builds
+only. Do not add auto-submit, submit with the production profile, publish an
+update, enable a track or promote either artefact.
+
+| Profile | Target | Environment | Delivery after separate approval |
+| --- | --- | --- | --- |
+| `preview` | Existing internal APK or iOS internal provisioning | preview | Existing direct tester workflow |
+| `qa-testflight` | iOS Release device archive, store distribution | preview | Restricted internal TestFlight |
+| `qa-play-internal` | Android release AAB, store distribution | preview | Play internal track only |
+| `production` | Existing release workflow | production | Public release process, never QA |
+
+```powershell
+# iOS first
+eas build --platform ios --profile qa-testflight --non-interactive
+# Later, with independent Android approval
+eas build --platform android --profile qa-play-internal --non-interactive
+```
+
+Verify EAS login and project details before building. Existing distribution
+credentials must be valid. Stop on any invitation to create or change signing
+assets. Confirm the Apple team, provisioning, IAP capability, current SDK and
+upload requirements, unique build number and automatic TestFlight groups.
+For Play verify upload key, Play App Signing, current billing dependency and
+a version code above eligible releases. With remote version source and
+auto-increment, future builds advance the same platform counters used for
+production. Coordinate release numbers. No counter changed during 9D.
+
+The QA profiles use standalone definitions. The [pre-install hook](../artifacts/mobile/scripts/verify-release-env.mjs)
+checks EAS platform and project ID, static identifiers, exact profile and
+version source, preview, sandbox and enabled gates. It rejects inheritance,
+platform overrides, QA submission profiles, custom build commands, OTA channels,
+an updates runtime or dynamic/native configuration. These projects currently
+have no expo-updates dependency or update URL. Reassess before introducing
+either. Distribution restrictions are operational. A store archive can still
+be uploaded or promoted by an authorised operator. Choose the verified
+artefact explicitly, never the latest build by default.
+
+`EXPO_NO_DOTENV=1` keeps local dotenv values out of QA store profiles.
+Require the [preview configuration](ownership-store-configuration.md#eas-and-mobile)
+including exact platform products, literal `$rc_lifetime`, both legacy
+entitlement names and `owned_qa`. The dashboard UUID, QA key and SDK keys
+matched independently. The hook validates key formats and project bindings,
+not membership of opaque keys. Recheck privately after rotations. Confirm the
+resolved backend, offering and store account on device using the
+[iPhone checklist](ownership-store-configuration.md#first-iphone-purchase-checklist).
+See [EAS profile fields](https://docs.expo.dev/eas/json/) and
+[build environment variables](https://docs.expo.dev/eas/environment-variables/usage/).
 
 ## Pre-build checks
 
 - Work from `C:\Users\User\Documents\GitHub\coverly-expo-app\artifacts\mobile`.
 - Confirm `.env.local` or EAS environment variables are set for the intended backend.
-- Confirm `EXPO_PUBLIC_APP_ENV=preview` for internal preview builds and
-  `EXPO_PUBLIC_APP_ENV=production` only for store builds.
+- Confirm preview for internal and QA store builds. Reserve production for release.
 - Confirm Supabase URL and anon key point at the intended project.
 - Confirm no service-role keys or server secrets are present in mobile env files.
 - Confirm RevenueCat keys are present before testing paid entitlement behaviour.
@@ -65,10 +107,9 @@ built artefacts, signing and real hook execution remain unverified.
 
 ## EAS environment variables
 
-The `preview` profile uses the EAS `preview` environment and the `production`
-profile uses the EAS `production` environment. They must not share backend or
-RevenueCat values. Confirm these variable names exist in each intended EAS
-environment before standalone Android/iOS builds:
+Use separate project bindings. Only the approved shared store registrations
+can reuse platform public keys. The preview backend and receipt policy must
+remain isolated from production. Check these names before building.
 
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
@@ -78,7 +119,7 @@ environment before standalone Android/iOS builds:
 - `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`
 - `EXPO_PUBLIC_REVENUECAT_PLUS_ENTITLEMENT_ID` (`Coverly Plus`)
 - `EXPO_PUBLIC_REVENUECAT_FAMILY_ENTITLEMENT_ID` (`Coverly Family`)
-- `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` (explicit in preview)
+- `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` (exact `owned_qa` for preview)
 - `EXPO_PUBLIC_REVENUECAT_OWNED_IOS_PRODUCT_ID`
 - `EXPO_PUBLIC_REVENUECAT_OWNED_ANDROID_PRODUCT_ID`
 - `EXPO_PUBLIC_REVENUECAT_OWNED_PACKAGE_ID` (exact Lifetime package ID)
@@ -142,30 +183,30 @@ Before sharing with testers:
 
 ## Production Android build
 
-Use the `production` profile for Play Console builds:
+Use this profile only for separately approved production-bound builds.
 
 ```powershell
 eas build --platform android --profile production
 ```
 
-This should be used when the build is intended for Play Console upload. The submit profile targets the internal track, but do not submit until explicitly ready:
+The production submit profile targets the internal track but still uses the live backend. Do not use it for QA.
 
 ```powershell
 eas submit --platform android --profile production
 ```
 
-## iOS TestFlight build
+## iOS production release candidate
 
-Use the `production` profile for App Store Connect/TestFlight builds:
+For a separately approved production candidate only, after the reviewer path is verified. Never use this for QA purchases.
 
 ```powershell
 eas build --platform ios --profile production
 ```
 
-Before building for TestFlight:
+Before building a release candidate
 
 - Confirm the Apple Developer team and App Store Connect app exist for `nz.coverly.app`.
-- Confirm signing credentials are available or let EAS manage them.
+- Verify existing signing credentials. Treat any signing change as a separate decision.
 - Confirm camera, photo, and microphone permission copy is final enough for review.
 - Confirm privacy and terms URLs are live.
 - Confirm the iOS ownership product, Lifetime package, entitlement and legacy restore mappings.

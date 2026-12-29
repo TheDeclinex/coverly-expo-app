@@ -1,11 +1,11 @@
 # Billing and access
 
-## Current position, 28 December 2026
+## Current position, 29 December 2026
 
 The six batches below are historical implementation notes. Their source-only
 deployment statements and memory-only recovery descriptions describe those
 checkpoints. The [verified QA inventory and migration ledger](supabase-environment-promotion.md)
-and the Batch 7 rules here take precedence.
+and the Batch 9D readiness record here take precedence.
 
 **Verified on QA at 0bfe609.** All five ownership migrations and ten affected
 functions were deployed on 4 October. No successful ownership verification or
@@ -33,7 +33,7 @@ separate commercial approval.
   inventory or a canonical ownership read on a valid backend. Restoration
   requires the appropriate platform SDK key and environment, independently of
   the sales offering.
-- Preview requires an explicit offering. Production may use the current
+- Preview requires exactly `owned_qa`. Production may use the current
   offering only when no ID was supplied. A missing explicit ID never falls
   back. The selected product and package must each match uniquely, in the same
   Lifetime package, with a non-subscription category, null subscription period,
@@ -59,26 +59,37 @@ separate commercial approval.
   and recovery for existing customers. A client purchase-completed event can
   precede verification. Measure confirmed ownership separately.
 
-### Configuration still outstanding
+### Batch 9D billing readiness
 
-The QA secret-name audit found four required entries missing. Supply
-`REVENUECAT_EXPECTED_ENVIRONMENT` as sandbox, the actual
-`REVENUECAT_PROJECT_ID`, `REVENUECAT_ALLOWED_APP_IDS` and
-`REVENUECAT_OWNED_PRODUCT_IDS` through a separately approved operation. Both
-billing endpoints depend on them. The server key, webhook authorisation and
-four legacy lists were present by name only. Verify their values and scope
-privately. Preserve the legacy mappings.
+The [operational record](ownership-store-configuration.md#batch-9d-operational-qa-readiness)
+supersedes earlier configuration snapshots. Both store products exist as
+non-consumables. Play is Draft. Apple is unsubmitted and RevenueCat reports
+missing metadata. The non-default `owned_qa` Lifetime package maps only
+`coverly_ios_owned` and `coverly_owned` to their respective apps. Both unlock
+only the intended `coverly_owned` entitlement. Keep Default, Claim Pack,
+Plus and Family intact. Do not use the future release offering for QA.
 
-Play Console showed the free app, legacy subscriptions and only the old Claim
-Pack in the one-time catalogue. Create a distinct durable ownership product
-in a later approved step. Real-time
-notifications were disabled. Verify one-time product, refund and void delivery.
-App Store Connect, RevenueCat and cloud EAS configuration remain unverified.
-Check Apple's non-consumable product and server notifications. Associate both
-products with `coverly_owned` and the Lifetime package. Confirm the QA SDK
-keys, sandbox offering, restore/transfer policy and authenticated, environment-
-restricted webhook destination. Do not repurpose the old Claim Pack product or
-change the live offering during QA.
+All four [QA server bindings](ownership-store-configuration.md#supabase-qa-only)
+and four [project preview variables](ownership-store-configuration.md#eas-and-mobile)
+were verified after saving. Webhook v10 and reconciliation v1 parse the settings
+and reject unauthenticated calls. Valid server API credentials, sender header
+pairing, legacy values, actual receipts, resulting access and revocation still
+need separate proof. No production writes, migrations or deployments.
+
+For iOS, the signed-in UUID must match the QA user. The client calls
+[authenticated reconciliation](../artifacts/mobile/lib/ownership-access.ts),
+which obtains canonical state independently of webhook arrival. A positive
+purchase result alone never grants ownership. Automatic refund and revocation
+detection requires [notification testing](ownership-store-configuration.md#notification-and-distribution-details).
+Keep [reviewer routing](ownership-store-configuration.md#apple-review-is-separate-from-testflight)
+separate. Production v21 lacks strict receipt-environment enforcement. Do not
+relax the production filter or point a QA build at production.
+
+Use [guarded profiles](mobile-build-readiness.md#qa-store-builds) only after
+build approval. No ordinary verified QA tester was identified. Prepare fresh
+non-admin accounts without overrides or shared purchase history and review
+[allowlist impacts](ownership-store-configuration.md#dedicated-testers-and-access)
+before the [iPhone checklist](ownership-store-configuration.md#first-iphone-purchase-checklist).
 
 ### Local validation and remaining acceptance
 

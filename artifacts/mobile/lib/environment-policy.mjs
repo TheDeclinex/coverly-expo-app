@@ -11,6 +11,19 @@ export function resolveAppEnvironment(value, developmentBuild) {
   throw new Error("Invalid or missing EXPO_PUBLIC_APP_ENV for this build.");
 }
 
+/** @param {string | undefined} profile */
+export function storeTestingPlatform(profile) {
+  if (profile === "qa-testflight") return "ios";
+  if (profile === "qa-play-internal") return "android";
+  return null;
+}
+
+/** @param {string | undefined} profile @param {string | undefined} environment */
+export function matchesBuildEnvironment(profile, environment) {
+  if (profile === "production") return environment === "production";
+  return (profile === "preview" || storeTestingPlatform(profile) !== null) && environment === "preview";
+}
+
 /** @param {string} value */
 export function supabaseProjectRefFromUrl(value) {
   // Check the raw origin, before URL parsing can discard credentials, a port or path.

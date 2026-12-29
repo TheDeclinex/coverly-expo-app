@@ -16,6 +16,35 @@
         "buildType": "apk"
       }
     },
+    "qa-testflight": {
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_REVENUECAT_ENV": "sandbox",
+        "EXPO_PUBLIC_BILLING_GATES_ENABLED": "true",
+        "EXPO_NO_DOTENV": "1"
+      },
+      "ios": {
+        "buildConfiguration": "Release",
+        "simulator": false
+      }
+    },
+    "qa-play-internal": {
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_REVENUECAT_ENV": "sandbox",
+        "EXPO_PUBLIC_BILLING_GATES_ENABLED": "true",
+        "EXPO_NO_DOTENV": "1"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "environment": "production",
       "autoIncrement": true,
