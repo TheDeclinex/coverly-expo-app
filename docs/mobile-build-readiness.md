@@ -1,7 +1,7 @@
 # Coverly Mobile Build Readiness
 
-Updated 29 December 2026. QA store profiles are ready for review. No build or
-submission has run. Production release examples are separate from QA.
+Updated 29 December 2026. QA iOS build 1.0.2 (27) completed on EAS.
+No Apple upload or distribution. Production examples are separate from QA.
 
 This checklist is for preparing Coverly Expo builds for Android internal testing and iOS TestFlight. It assumes app functionality, Supabase schema, Edge Functions, billing, claim-pack logic, and final branding are handled separately.
 
@@ -16,6 +16,44 @@ This checklist is for preparing Coverly Expo builds for Android internal testing
 - EAS project ID: `e5e80314-7ccd-4981-97c4-5be844c2967a`
 - Current placeholder icon path: `assets/images/icon.png`
 - Current placeholder splash path: `assets/images/icon.png`
+
+## Batch 9E restricted distribution
+
+The CLI session resolved `@coverly/coverly` and the pinned project. Free plan
+capacity was 0 of 15 iOS builds used before the one authorised job. The remote
+counter started at 26 and auto-incremented to 27 for version 1.0.2.
+Profile `qa-testflight` resolved iOS Release, store distribution and preview.
+The real preview variables passed local validation and the cloud pre-install
+hook passed. No OTA channel or automatic submission. The
+[signing, packaging and backend evidence](ownership-store-configuration.md#batch-9e-ios-qa-evidence)
+describes the separate checks and limits.
+
+### Later upload, only with separate permission
+
+1. In App Store Connect → Coverly → TestFlight, recheck every internal group
+   **before** upload. Team (Expo) had one tester whose Apple address matched
+   the sole Account Holder, zero builds and **Automatic for Xcode Builds**.
+   Close Friends Testers had four external testers, public-link members and
+   zero builds. Keep that group excluded. Do not rely on an upload method
+   bypassing automatic assignment.
+2. Prefer [manual internal distribution](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
+   If automatic distribution cannot be disabled, proceed only if every
+   automatically eligible group is still restricted to the owner and that
+   behaviour is acceptable. Otherwise stop before upload. Creating another
+   group does not disable an existing one.
+3. On a trusted Mac, get the exact IPA from
+   [build 27](https://expo.dev/accounts/coverly/projects/coverly/builds/fb11aedf-1e03-41a6-8a3b-1dd2a64bb9ea).
+   Check its hash against the private handoff. In [Transporter](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds),
+   sign in to Coverly Limited, choose Add App, select that IPA, verify
+   `nz.coverly.app` and 1.0.2 (27), then Deliver only with upload authority.
+   This is a normal store-signed archive. Restrict distribution operationally.
+   Never attach this QA binary to an App Store version.
+4. After processing, review compliance, then check the build's group access.
+   If needed, use TestFlight → Internal Testing → Team (Expo) → Builds →
+   Add Build to Group → 1.0.2 (27). Confirm only the owner can install.
+   No external testing, public link, App Review or release. Use the
+   [device checklist](ownership-store-configuration.md#first-iphone-purchase-checklist).
+   Stop before a purchase until the sandbox roster is approved and verified.
 
 ## Environment checks and native identity
 

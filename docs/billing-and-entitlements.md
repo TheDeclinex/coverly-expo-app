@@ -5,7 +5,7 @@
 The six batches below are historical implementation notes. Their source-only
 deployment statements and memory-only recovery descriptions describe those
 checkpoints. The [verified QA inventory and migration ledger](supabase-environment-promotion.md)
-and the Batch 9D readiness record here take precedence.
+and the Batch 9E results here take precedence.
 
 **Verified on QA at 0bfe609.** All five ownership migrations and ten affected
 functions were deployed on 4 October. No successful ownership verification or
@@ -58,6 +58,19 @@ separate commercial approval.
   Preserve verified legacy entitlements, transfer safeguards, support overrides
   and recovery for existing customers. A client purchase-completed event can
   precede verification. Measure confirmed ownership separately.
+
+### Batch 9E customer access
+
+Three dedicated ordinary QA accounts verified Free. A completed server
+reconciliation against a fresh empty RevenueCat customer and remained Free.
+No paid grant, store transaction or restore. See the
+[QA access evidence](ownership-store-configuration.md#qa-authentication-and-access).
+
+**Future commercial consideration, undecided and unimplemented.** Keep five
+included properties for Owned during testing. Later evaluate one or two
+included properties and optional paid licences for additional properties.
+Review existing owners, upgrade rights, disclosures and enforcement before
+any decision. No pricing, allowance or entitlement change was made here.
 
 ### Batch 9D billing readiness
 

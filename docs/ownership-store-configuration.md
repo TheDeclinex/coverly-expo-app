@@ -1,5 +1,98 @@
 # Coverly Owned — store configuration and native acceptance
 
+## Batch 9E iOS QA evidence
+
+29 December 2026 NZDT · [Source 585fb71](https://github.com/TheDeclinex/coverly-expo-app/commit/585fb711e8b084878c2af5c59e44fabd9fc1cfa8)
+· [EAS job](https://expo.dev/accounts/coverly/projects/coverly/builds/fb11aedf-1e03-41a6-8a3b-1dd2a64bb9ea).
+This record supersedes the signing and tester snapshots below. No store
+upload, invitation, receipt, purchase, refund or restoration in this batch.
+
+**Build 1.0.2 (27) finished successfully.** One iOS store archive from
+`qa-testflight`, with no automatic submission. EAS received the verified
+source at 585fb71 and the cloud pre-install guard passed. No Android build.
+The IPA Info.plist matched `nz.coverly.app`, 1.0.2 and 27. The embedded
+profile matched the regenerated EAS copy byte for byte, and its CMS signature
+verified. The app included signing resources, the same distribution certificate
+in its executable, the expected team, associated domain and TestFlight profile.
+The production APNs entitlement is for store signing, independent of the QA backend.
+
+The compiled bundle contained the QA origin and public key, iOS SDK key,
+preview, sandbox, `owned_qa`, both product markers and `$rc_lifetime`.
+The Android SDK key was validated at pre-install and absent in this iOS
+bundle, consistent with platform selection. No production Supabase origin,
+OTA configuration files or unexpected credential files were detected.
+Static inspection on Windows cannot replace Apple processing, full macOS
+code-signature verification or a running device check.
+
+Non-blocking warnings included duplicate `-lc++` linkage, SDWebImage's
+iOS 9 deployment target, pnpm catalog messages and the mockup workspace's
+deprecated Recharts dependency. No dependency or source changes in 9E.
+
+### Signing and packaging
+
+Matched the EAS App Store association to the July profile in Apple Developer
+by its developer identifier, team and explicit bundle ID. Apple reported it
+invalid despite its expiry date. No specific cause was established.
+Regenerated the same profile with the existing distribution certificate.
+Apple confirmed Active, In-App Purchase, Associated Domains and Push
+Notifications. Imported Apple's active copy through the installed EAS CLI
+credential manager and compared the stored bytes with Apple. The certificate
+matched before and after, the entitlements were unchanged and the profile
+expires 25 June 2027. No new certificate, API key or push credential.
+See [Apple profile maintenance](https://developer.apple.com/help/account/provisioning-profiles/edit-download-or-delete-profiles/).
+
+The official local archive inspection identified a tracked npm cache, logs
+and generated Expo type declaration. An intermediate filter also included
+a separate local website. Only the final filtered inputs went to EAS.
+The generated declaration referenced Expo types only and was safe to omit.
+411 files matched the checkout, with no extra or modified files, symlinks,
+sensitive filename matches or known credential patterns. All tracked mobile inputs except
+the environment example were present. The temporary filter excluded
+local staging, caches, logs, signing files, dotenv files, assistant metadata
+and unrelated material. For future builds, preserve root and mobile ignore rules,
+exclude both root tmp directories, detached site copies and credential files,
+and run a fresh local archive inspection before uploading. A clean Git status alone cannot establish upload contents.
+
+### QA authentication and access
+
+Three fresh confirmed Auth accounts were created only in Coverly QA via
+the Auth admin API. No mail was needed. Each authenticated independently,
+initialised its own profile via `touch_my_last_active` and returned an
+ordinary customer profile and Free capabilities via `load_my_profile` and
+`get_my_access_capabilities`. Each began with no override, subscription,
+ownership or linked RevenueCat customer. Passwords and the three-UUID roster
+are protected by Windows current-user encryption outside the repository.
+
+Account A's authenticated empty-object POST to the deployed reconciliation
+function returned HTTP 200. [RevenueCat v1](https://www.revenuecat.com/docs/api-v1/customers)
+supports lookup or initialisation. The server accepted the canonical response
+without a prior native purchase. A single verification matched the exact
+original UUID and sandbox, and the server recorded the expected project and
+status `none`. Access remained Free, one property, metered AI, inventory and
+evidence available, no Claim Pack export or paid legacy benefits. B and C
+remain untouched by reconciliation. Zero paid ownership grants. A successful
+empty lookup demonstrates server credential compatibility. No transaction
+exists to attribute to an Apple app or verify receipt environment on device.
+
+### Before checkout
+
+- Keep the QA webhook Sandbox only, production Production only and sandbox
+  restores with the original user. The TEST form gave no reliable app ID
+  and environment preview. No event was sent. Sender pairing and delivery
+  remain unverified. Use a provider-confirmed isolated TEST or verify delivery
+  during the separately authorised sandbox exercise.
+- The private proposed roster is exactly A, B and C. Do not apply it yet.
+  Review all affected non-production users, aliases, Test Store grants and
+  Apple review needs before obtaining separate approval. The QA ledger
+  showed one historical ignored transfer, no attributed prior verification
+  and no paid projection. It cannot exclude older RevenueCat sandbox grants.
+  [Restricting access](https://www.revenuecat.com/docs/projects/sandbox-access)
+  removes excluded entitlements while transactions still record. Preserve
+  receipt separation, plan a dedicated review identity before submission,
+  reload the approved roster and test allowed and denied identities.
+- Follow the [owner-only distribution steps](mobile-build-readiness.md#batch-9e-restricted-distribution)
+  and [iPhone checklist](#first-iphone-purchase-checklist) under separate authority.
+
 ## Batch 9D operational QA readiness
 
 **29 December 2026 NZDT** · [Batch 9C commit](https://github.com/TheDeclinex/coverly-expo-app/commit/b19638ac4313b5938a16e2e42b5d9f4308774d74)
